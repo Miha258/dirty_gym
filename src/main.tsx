@@ -5,6 +5,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import './index.css'
 import { TodayPage } from './features/today/TodayPage.tsx'
 import { startSync } from './sync/service.ts'
+import { InstallOffer } from './ui/install.tsx'
 import { Icon, ToastProvider, type IconName } from './ui/kit.tsx'
 
 // Графіки важкі, тому не затримують відкриття головного екрана
@@ -41,6 +42,7 @@ function App() {
         </Routes>
       </Suspense>
       {needRefresh && pathname === '/more' && <button type="button" className="btn btn-main fixed inset-x-4 bottom-24 z-20 mx-auto max-w-md" onClick={() => void updateServiceWorker(true)}>Оновити додаток</button>}
+      <InstallOffer />
       <nav aria-label="Розділи" className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page">
         <div className="mx-auto flex h-[60px] max-w-lg">
           {TABS.map(([to, label, icon]) => (

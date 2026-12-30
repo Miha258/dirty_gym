@@ -7,6 +7,7 @@ import { MUSCLES, type TemplateRow } from '../../domain/types.ts'
 import { deleteAccount, forgotPassword, mailEnabled, signIn, signOut, signOutOthers, signUp, syncNow, useSync } from '../../sync/service.ts'
 import { isFallbackRemembered, resetFallback } from '../../voice/recognizer.ts'
 import { plural, time } from '../../ui/format.ts'
+import { InstallRow } from '../../ui/install.tsx'
 import { Empty, Icon, Page, Segmented, Sheet, useToast } from '../../ui/kit.tsx'
 import { ExerciseForm, ExercisePicker, useExercises } from '../shared.tsx'
 
@@ -23,6 +24,7 @@ export function MorePage() {
   const nav = 'card flex min-h-14 items-center justify-between font-medium active:brightness-95'
   return (
     <Page title="Ще">
+      <InstallRow className={nav} />
       <Link to="/more/templates" className={nav}>Шаблони тренувань</Link>
       <Link to="/more/exercises" className={nav}>Мої вправи</Link>
       <Link to="/more/dumbbells" className={nav}>Грязь</Link>

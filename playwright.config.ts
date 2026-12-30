@@ -9,7 +9,8 @@ export default defineConfig({
   workers: 4,
   timeout: 20_000,
   reporter: 'list',
-  use: { baseURL: url ?? 'http://localhost:4173', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' },
+  // Пропозиція встановити додаток перекривала б екран; її перевіряє install.spec.ts
+  use: { storageState: { cookies: [], origins: [{ origin: url ?? 'http://localhost:4173', localStorage: [{ name: 'install-later', value: '9999999999999' }] }] }, baseURL: url ?? 'http://localhost:4173', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' },
   projects: [
     { name: 'android', use: { ...devices['Pixel 7'], channel: 'chrome', locale: 'uk-UA' } },
     { name: 'iphone', use: { ...devices['iPhone 13'], locale: 'uk-UA' } },
