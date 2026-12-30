@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# База створюється з копії. Новий кластер пише архів під власним іменем і стару копію не чіпає.
+patches:
+  - target: { kind: Cluster, name: gym-db }
+    patch: |
+      - op: replace
+        path: /spec/bootstrap
+        value: { recovery: { source: origin, database: gym, owner: gym_owner } }
+      - op: add
+        path: /spec/externalClusters
+        value:
+          - name: origin
+            plugin:
+              name: barman-cloud.cloudnative-pg.io
+              parameters: { barmanObjectName: gym-s3, serverName: __RESTORE_FROM__ }

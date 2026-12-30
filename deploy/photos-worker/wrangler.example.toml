@@ -1,0 +1,8 @@
+# Скопіюй у wrangler.toml (він не потрапляє в git) і заміни домен.
+name = "dirty-gym-photos"
+main = "worker.ts"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "img.example.com", custom_domain = true }]
+r2_buckets = [{ binding = "PHOTOS", bucket_name = "dirty-gym-photos", jurisdiction = "eu" }]

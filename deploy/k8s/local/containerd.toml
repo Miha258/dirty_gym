@@ -1,0 +1,13 @@
+# Лише тестовий кластер: не зберігати стиснуті копії образів, щоб три вузли влізли на диск
+version = 3
+[plugins.'io.containerd.cri.v1.images']
+  snapshotter = "overlayfs"
+  disable_snapshot_annotations = true
+  discard_unpacked_layers = true
+[plugins.'io.containerd.cri.v1.images'.pinned_images]
+  sandbox = "docker.io/rancher/mirrored-pause:3.10.2"
+[plugins.'io.containerd.cri.v1.images'.registry]
+  config_path = "/var/lib/rancher/k3s/agent/etc/containerd/certs.d"
+[plugins.'io.containerd.gc.v1.scheduler']
+  mutation_threshold = 1
+  schedule_delay = "1s"

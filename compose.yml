@@ -1,0 +1,57 @@
+# Локальна розробка й тести. Для роботи в інтернеті: infra/ і deploy/k8s, паролі тут навмисно прості.
+name: gym-tracker
+x-app: &app
+  image: gym-tracker:local
+  pull_policy: never
+  environment: &env
+    NODE_ENV: development
+    PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3100}
+    SMTP_URL: smtp://mail:1025
+    DB_POOL: ${DB_POOL:-10}
+    PHOTOS_S3_ENDPOINT: http://s3:9000
+    PHOTOS_S3_BUCKET: photos
+    PHOTOS_S3_REGION: us-east-1
+    PHOTOS_S3_ACCESS_KEY: local-key
+    PHOTOS_S3_SECRET_KEY: local-secret
+    PHOTOS_URL: ${PHOTOS_URL:-} # порожньо = фото віддає API, без Worker
+    PHOTOS_SIGNING_KEY: ${PHOTOS_SIGNING_KEY:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: gym_owner, POSTGRES_PASSWORD: local-owner, POSTGRES_DB: gym }
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./deploy/local/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+    ports: ['127.0.0.1:54329:5432']
+    healthcheck: { test: pg_isready -h 127.0.0.1 -U gym_owner -d gym, interval: 2s, retries: 30 }
+  migrate:
+    <<: *app
+    build: . # решта сервісів беруть цей самий образ
+    command: node dist/migrate.js
+    environment: { <<: *env, DATABASE_URL: postgres://gym_owner:local-owner@db/gym }
+    depends_on: { db: { condition: service_healthy } }
+  api:
+    <<: *app
+    environment: { <<: *env, DATABASE_URL: postgres://gym_api:local-api@db/gym }
+    ports: ['127.0.0.1:3100:3100']
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  worker:
+    <<: *app
+    command: node dist/worker.js
+    environment: { <<: *env, DATABASE_URL: postgres://gym_worker:local-worker@db/gym }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  # Замість Cloudflare R2
+  s3:
+    image: versity/versitygw:v1.12.0
+    entrypoint: [sh, -c, 'mkdir -p /data/photos && exec versitygw --port :9000 posix /data']
+    environment: { ROOT_ACCESS_KEY: local-key, ROOT_SECRET_KEY: local-secret }
+    volumes: ['photos:/data']
+    ports: ['127.0.0.1:39000:9000']
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:8025:8025']
+
+volumes:
+  db:
+  photos:

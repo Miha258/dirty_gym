@@ -1,0 +1,40 @@
+#cloud-config
+package_update: true
+packages: [wireguard-tools, unattended-upgrades]
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-gym.conf
+    content: |
+      PasswordAuthentication no
+      PermitRootLogin prohibit-password
+  - path: /etc/rancher/k3s/config.yaml.d/common.yaml
+    permissions: "0600"
+    content: |
+      ${indent(6, common)}
+  - path: /etc/rancher/k3s/config.yaml.d/node.yaml
+    permissions: "0600"
+    content: |
+      token: ${token}
+      node-ip: ${ip}
+      advertise-address: ${ip}
+%{ if join == "" ~}
+      cluster-init: true
+%{ else ~}
+      server: ${join}
+%{ endif ~}
+  - path: /usr/local/sbin/install-k3s
+    permissions: "0700"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      # Приватний інтерфейс зветься по-різному на різних типах серверів
+      until iface=$(ip -o -4 addr show | awk '$4 ~ /^${replace(ip, ".", "\\.")}\// {print $2}') && [ -n "$iface" ]; do sleep 2; done
+      echo "flannel-iface: $iface" > /etc/rancher/k3s/config.yaml.d/iface.yaml
+      public=$(curl -sf http://169.254.169.254/hetzner/v1/metadata/public-ipv4)
+      echo "tls-san: [$public]" > /etc/rancher/k3s/config.yaml.d/public.yaml
+%{ if join != "" ~}
+      until curl -ksf -o /dev/null ${join}/cacerts; do sleep 5; done
+%{ endif ~}
+      curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${version}' INSTALL_K3S_EXEC=server sh -
+runcmd:
+  - systemctl restart ssh
+  - /usr/local/sbin/install-k3s

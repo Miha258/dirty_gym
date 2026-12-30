@@ -1,0 +1,32 @@
+# Потребує cert-manager: він видає сертифікати плагіну копій
+resources:
+  # Не 1.31.0: там оператор після двох перемикань поспіль хибно вважає справну репліку розбіжною
+  # (ReplicaDiverged), блокує її, і запис зупиняється. Перед оновленням: tests/cluster/failover.ts db-pod, одразу node
+  - https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.30.3/cnpg-1.30.3.yaml
+  - https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v0.16.0/manifest.yaml
+patches:
+  # Оператор перемикає базу. Одна копія могла б зникнути разом із вузлом primary
+  - target: { kind: Deployment, name: cnpg-controller-manager }
+    patch: |
+      - { op: replace, path: /spec/replicas, value: 2 }
+      - { op: add, path: /spec/template/spec/containers/0/args/-, value: --leader-lease-duration=10 }
+      - { op: add, path: /spec/template/spec/containers/0/args/-, value: --leader-renew-deadline=7 }
+      - op: add
+        path: /spec/template/spec/affinity
+        value:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - topologyKey: kubernetes.io/hostname
+                labelSelector: { matchLabels: { app.kubernetes.io/name: cloudnative-pg } }
+  # Без плагіна копій оператор не починає перемикання, тому він теж у двох екземплярах
+  - target: { kind: Deployment, name: barman-cloud }
+    patch: |
+      - { op: replace, path: /spec/replicas, value: 2 }
+      - { op: replace, path: /spec/strategy, value: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } } }
+      - op: add
+        path: /spec/template/spec/affinity
+        value:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - topologyKey: kubernetes.io/hostname
+                labelSelector: { matchLabels: { app: barman-cloud } }

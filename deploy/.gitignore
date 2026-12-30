@@ -1,0 +1,6 @@
+production.env
+local.env
+*.kubeconfig
+photos-worker/wrangler.toml
+photos-worker/.wrangler
+photos-worker/.dev.vars

@@ -1,0 +1,20 @@
+# Доповнює Traefik, що йде з k3s. Під на кожному вузлі, балансувальник обирає живі.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata: { name: traefik, namespace: kube-system }
+spec:
+  valuesContent: |-
+    deployment: { kind: DaemonSet }
+    updateStrategy: { rollingUpdate: { maxUnavailable: 1, maxSurge: 0 } }
+    service:
+      spec: { type: NodePort, externalTrafficPolicy: Local }
+    # Перші секунди після втрати вузла його поди ще в списку: швидко пробуємо інший
+    additionalArguments: [--serversTransport.forwardingTimeouts.dialTimeout=1s]
+    ports:
+      web:
+        nodePort: 30080
+        proxyProtocol: { trustedIPs: ["__LB_CIDR__"] }
+        http: { redirections: { entryPoint: { to: websecure, scheme: https, permanent: true } } }
+      websecure:
+        nodePort: 30443
+        proxyProtocol: { trustedIPs: ["__LB_CIDR__"] }

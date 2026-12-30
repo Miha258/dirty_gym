@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gym
+  labels: { pod-security.kubernetes.io/enforce: restricted }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: { name: gym-db, namespace: gym }
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.16-minimal-trixie
+  instances: 3
+  primaryUpdateStrategy: unsupervised
+  bootstrap:
+    initdb: { database: gym, owner: gym_owner, dataChecksums: true, encoding: UTF8 }
+  managed:
+    roles:
+      - { name: gym_api, login: true, passwordSecret: { name: gym-db-api } }
+      - { name: gym_worker, login: true, passwordSecret: { name: gym-db-worker } }
+  postgresql:
+    # Commit чекає на одну з двох реплік. Без жодної живої репліки запис зупиняється:
+    # додаток тримає підходи на телефоні, тому це краще, ніж утратити підтверджене.
+    synchronous: { method: any, number: 1, dataDurability: required, failoverQuorum: true }
+    parameters:
+      shared_buffers: 512MB
+      effective_cache_size: 1536MB
+      work_mem: 8MB
+      max_connections: "100"
+      wal_retrieve_retry_interval: 1s # репліка швидше знаходить нову primary
+      archive_timeout: 5min # RPO копії
+      log_min_duration_statement: 500ms
+      pg_stat_statements.max: "5000"
+  # Нова primary чекає, поки спливе оренда старої: це захист від двох primary одночасно
+  primaryLease: { leaseDurationSeconds: 10, renewDeadlineSeconds: 7, retryPeriodSeconds: 1 }
+  affinity: { podAntiAffinityType: required, topologyKey: kubernetes.io/hostname }
+  storage: { storageClass: local-path, size: 60Gi }
+  resources:
+    requests: { cpu: 500m, memory: 2Gi }
+    limits: { memory: 2Gi }

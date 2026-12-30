@@ -1,0 +1,17 @@
+# Спільне для серверів Hetzner і тестового кластера (deploy/test-cluster.sh).
+disable: [servicelb] # балансувальник Hetzner б'є одразу в NodePort Traefik
+flannel-backend: wireguard-native # приватна мережа Hetzner не шифрується
+secrets-encryption: true
+# Типово вузол вважається втраченим за 50 с, а його поди переїжджають ще за 300 с.
+# Ціль відновлення 60 с, тому обидва строки коротші: три пропущені сигнали по 4 с.
+# Оренда лідера теж коротша: контролер, що стежить за вузлами, може жити саме на втраченому.
+kube-controller-manager-arg:
+  - node-monitor-grace-period=12s
+  - node-monitor-period=2s
+  - leader-elect-lease-duration=10s
+  - leader-elect-renew-deadline=7s
+kubelet-arg:
+  - node-status-update-frequency=4s
+kube-apiserver-arg:
+  - default-not-ready-toleration-seconds=20
+  - default-unreachable-toleration-seconds=20

@@ -1,0 +1,22 @@
+# Тестовий кластер на одному комп'ютері: ті самі маніфести, менше пам'яті
+resources: [../../db]
+components: [../../backup]
+patches:
+  - patch: |
+      apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      metadata: { name: gym-db, namespace: gym }
+      spec:
+        postgresql: { parameters: { shared_buffers: 64MB, effective_cache_size: 128MB, wal_keep_size: 64MB, max_wal_size: 160MB, min_wal_size: 80MB } }
+        storage: { size: 1Gi }
+        resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 384Mi } }
+  # Пошта й S3 тут звичайні контейнери поруч із вузлами, зі своїми портами
+  - target: { kind: NetworkPolicy, name: db }
+    patch: |
+      - { op: add, path: /spec/egress/-, value: { to: [{ ipBlock: { cidr: 0.0.0.0/0 } }], ports: [{ port: 9000 }] } }
+  - target: { kind: NetworkPolicy, name: worker-smtp }
+    patch: |
+      - { op: add, path: /spec/egress/-, value: { to: [{ ipBlock: { cidr: 0.0.0.0/0 } }], ports: [{ port: 1025 }] } }
+  - target: { kind: NetworkPolicy, name: photos }
+    patch: |
+      - { op: add, path: /spec/egress/-, value: { to: [{ ipBlock: { cidr: 0.0.0.0/0 } }], ports: [{ port: 9000 }] } }

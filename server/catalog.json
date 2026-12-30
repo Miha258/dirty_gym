@@ -1,0 +1,317 @@
+[
+  {
+    "id": "bench-press",
+    "name": "Жим лежачи",
+    "load_type": "external"
+  },
+  {
+    "id": "incline-bench-press",
+    "name": "Жим штанги на похилій",
+    "load_type": "external"
+  },
+  {
+    "id": "db-bench-press",
+    "name": "Жим гантелей лежачи",
+    "load_type": "external"
+  },
+  {
+    "id": "incline-db-press",
+    "name": "Жим гантелей на похилій",
+    "load_type": "external"
+  },
+  {
+    "id": "chest-press-machine",
+    "name": "Жим у тренажері на груди",
+    "load_type": "external"
+  },
+  {
+    "id": "db-fly",
+    "name": "Розведення гантелей лежачи",
+    "load_type": "external"
+  },
+  {
+    "id": "cable-crossover",
+    "name": "Зведення в кросовері",
+    "load_type": "external"
+  },
+  {
+    "id": "pec-deck",
+    "name": "Метелик",
+    "load_type": "external"
+  },
+  {
+    "id": "dips",
+    "name": "Віджимання на брусах",
+    "load_type": "bodyweight"
+  },
+  {
+    "id": "assisted-dips",
+    "name": "Бруси в гравітроні",
+    "load_type": "assisted"
+  },
+  {
+    "id": "push-up",
+    "name": "Віджимання",
+    "load_type": "bodyweight"
+  },
+  {
+    "id": "pull-up",
+    "name": "Підтягування",
+    "load_type": "bodyweight"
+  },
+  {
+    "id": "chin-up",
+    "name": "Підтягування зворотним хватом",
+    "load_type": "bodyweight"
+  },
+  {
+    "id": "assisted-pull-up",
+    "name": "Підтягування в гравітроні",
+    "load_type": "assisted"
+  },
+  {
+    "id": "deadlift",
+    "name": "Станова тяга",
+    "load_type": "external"
+  },
+  {
+    "id": "sumo-deadlift",
+    "name": "Станова тяга сумо",
+    "load_type": "external"
+  },
+  {
+    "id": "barbell-row",
+    "name": "Тяга штанги в нахилі",
+    "load_type": "external"
+  },
+  {
+    "id": "db-row",
+    "name": "Тяга гантелі в нахилі",
+    "load_type": "external"
+  },
+  {
+    "id": "t-bar-row",
+    "name": "Тяга Т-грифа",
+    "load_type": "external"
+  },
+  {
+    "id": "lat-pulldown",
+    "name": "Тяга верхнього блока",
+    "load_type": "external"
+  },
+  {
+    "id": "seated-row",
+    "name": "Тяга горизонтального блока",
+    "load_type": "external"
+  },
+  {
+    "id": "straight-arm-pulldown",
+    "name": "Пуловер у блоці",
+    "load_type": "external"
+  },
+  {
+    "id": "hyperextension",
+    "name": "Гіперекстензія",
+    "load_type": "bodyweight"
+  },
+  {
+    "id": "shrugs",
+    "name": "Шраги",
+    "load_type": "external"
+  },
+  {
+    "id": "overhead-press",
+    "name": "Жим стоячи",
+    "load_type": "external"
+  },
+  {
+    "id": "seated-db-press",
+    "name": "Жим гантелей сидячи",
+    "load_type": "external"
+  },
+  {
+    "id": "arnold-press",
+    "name": "Жим Арнольда",
+    "load_type": "external"
+  },
+  {
+    "id": "shoulder-press-machine",
+    "name": "Жим на плечі в тренажері",
+    "load_type": "external"
+  },
+  {
+    "id": "lateral-raise",
+    "name": "Махи гантелями в сторони",
+    "load_type": "external"
+  },
+  {
+    "id": "cable-lateral-raise",
+    "name": "Махи в кросовері",
+    "load_type": "external"
+  },
+  {
+    "id": "front-raise",
+    "name": "Підйоми перед собою",
+    "load_type": "external"
+  },
+  {
+    "id": "rear-delt-fly",
+    "name": "Махи в нахилі",
+    "load_type": "external"
+  },
+  {
+    "id": "face-pull",
+    "name": "Тяга до обличчя",
+    "load_type": "external"
+  },
+  {
+    "id": "upright-row",
+    "name": "Тяга до підборіддя",
+    "load_type": "external"
+  },
+  {
+    "id": "barbell-curl",
+    "name": "Згинання зі штангою",
+    "load_type": "external"
+  },
+  {
+    "id": "db-curl",
+    "name": "Згинання з гантелями",
+    "load_type": "external"
+  },
+  {
+    "id": "hammer-curl",
+    "name": "Молотки",
+    "load_type": "external"
+  },
+  {
+    "id": "preacher-curl",
+    "name": "Згинання на лаві Скотта",
+    "load_type": "external"
+  },
+  {
+    "id": "cable-curl",
+    "name": "Згинання на блоці",
+    "load_type": "external"
+  },
+  {
+    "id": "close-grip-bench",
+    "name": "Жим вузьким хватом",
+    "load_type": "external"
+  },
+  {
+    "id": "triceps-pushdown",
+    "name": "Розгинання на блоці",
+    "load_type": "external"
+  },
+  {
+    "id": "french-press",
+    "name": "Французький жим",
+    "load_type": "external"
+  },
+  {
+    "id": "overhead-extension",
+    "name": "Розгинання з-за голови",
+    "load_type": "external"
+  },
+  {
+    "id": "squat",
+    "name": "Присідання зі штангою",
+    "load_type": "external"
+  },
+  {
+    "id": "front-squat",
+    "name": "Фронтальні присідання",
+    "load_type": "external"
+  },
+  {
+    "id": "hack-squat",
+    "name": "Гак-присідання",
+    "load_type": "external"
+  },
+  {
+    "id": "goblet-squat",
+    "name": "Гоблет-присідання",
+    "load_type": "external"
+  },
+  {
+    "id": "leg-press",
+    "name": "Жим ногами",
+    "load_type": "external"
+  },
+  {
+    "id": "leg-extension",
+    "name": "Розгинання ніг",
+    "load_type": "external"
+  },
+  {
+    "id": "lunges",
+    "name": "Випади",
+    "load_type": "external"
+  },
+  {
+    "id": "bulgarian-split-squat",
+    "name": "Болгарські випади",
+    "load_type": "external"
+  },
+  {
+    "id": "romanian-deadlift",
+    "name": "Румунська тяга",
+    "load_type": "external"
+  },
+  {
+    "id": "leg-curl",
+    "name": "Згинання ніг",
+    "load_type": "external"
+  },
+  {
+    "id": "good-morning",
+    "name": "Нахили зі штангою",
+    "load_type": "external"
+  },
+  {
+    "id": "hip-thrust",
+    "name": "Сідничний міст",
+    "load_type": "external"
+  },
+  {
+    "id": "hip-abduction",
+    "name": "Розведення ніг",
+    "load_type": "external"
+  },
+  {
+    "id": "hip-adduction",
+    "name": "Зведення ніг",
+    "load_type": "external"
+  },
+  {
+    "id": "cable-kickback",
+    "name": "Відведення ноги на блоці",
+    "load_type": "external"
+  },
+  {
+    "id": "standing-calf-raise",
+    "name": "Підйоми на носки стоячи",
+    "load_type": "external"
+  },
+  {
+    "id": "seated-calf-raise",
+    "name": "Підйоми на носки сидячи",
+    "load_type": "external"
+  },
+  {
+    "id": "crunch",
+    "name": "Скручування",
+    "load_type": "bodyweight"
+  },
+  {
+    "id": "cable-crunch",
+    "name": "Скручування на блоці",
+    "load_type": "external"
+  },
+  {
+    "id": "leg-raise",
+    "name": "Підйоми ніг у висі",
+    "load_type": "bodyweight"
+  }
+]

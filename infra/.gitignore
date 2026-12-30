@@ -1,0 +1,4 @@
+.terraform/
+# Стан містить токен кластера
+*.tfstate*
+terraform.tfvars

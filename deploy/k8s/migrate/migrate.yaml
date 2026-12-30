@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: migrate, namespace: gym }
+spec:
+  backoffLimit: 5
+  activeDeadlineSeconds: 300
+  template:
+    metadata: { labels: { app: migrate, db-client: "true" } }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: migrate
+          image: __IMAGE__
+          command: [node, dist/migrate.js]
+          env:
+            - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: gym-db-app, key: password } } }
+            - { name: DATABASE_URL, value: "postgres://gym_owner:$(DB_PASSWORD)@gym-db-rw/gym?sslmode=verify-full&sslrootcert=/etc/db-ca/ca.crt" }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: db-ca, mountPath: /etc/db-ca, readOnly: true }]
+      volumes:
+        - { name: db-ca, secret: { secretName: gym-db-ca, items: [{ key: ca.crt, path: ca.crt }] } }
