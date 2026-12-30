@@ -93,15 +93,6 @@ services:
     mem_limit: 256m
     networks: [db]
 
-  # Лише поки SMTP_URL порожній: листи читаються через SSH-тунель, назовні порт не відкритий
-  mail:
-    <<: *common
-    image: axllent/mailpit:v1.27
-    profiles: [testmail]
-    ports: ['127.0.0.1:8025:8025']
-    mem_limit: 128m
-    networks: [web]
-
 networks:
   web:
   db: { internal: true } # база не має виходу в інтернет і не видна з Caddy

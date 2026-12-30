@@ -108,8 +108,15 @@ export const signIn = (email: string, password: string) =>
   })
 export const signUp = (email: string, password: string) =>
   attempt(async () => {
-    await api('POST', '/auth/register', { email, password })
-  }).then((e) => e ?? 'Лист надіслано. Підтвердь email за посиланням, повернись сюди й увійди.')
+    const { user } = await api<{ user?: Account }>('POST', '/auth/register', { email, password })
+    // Сервер без пошти впускає одразу
+    if (user) {
+      setAccount(user)
+      void syncNow()
+    }
+  }).then((e) => e ?? (account ? null : 'Лист надіслано. Підтвердь email за посиланням, повернись сюди й увійди.'))
+/** Чи надсилає сервер листи. Якщо не дізнались, вважаємо, що так: гірше сховати відновлення пароля даремно. */
+export const mailEnabled = () => api<{ mail: boolean }>('GET', '/auth/options').then((o) => o.mail, () => true)
 export const forgotPassword = (email: string) =>
   attempt(async () => {
     await api('POST', '/auth/password/forgot', { email })

@@ -6,7 +6,7 @@ import type { Tx } from '../common/db.js'
 
 const log = new Logger('Mail')
 const transport = config.smtpUrl ? createTransport(config.smtpUrl, { connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000 } as object) : null
-if (!transport && process.env.NODE_ENV === 'production') throw new Error('Не задано SMTP_URL')
+if (!transport && config.mailEnabled && process.env.NODE_ENV === 'production') throw new Error('Не задано SMTP_URL')
 
 async function send(to: string, subject: string, text: string) {
   if (!transport) return void log.log(`Лист до ${to}: ${subject}\n${text}`)

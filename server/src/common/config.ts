@@ -22,6 +22,8 @@ export const config = {
   get webRoot() { return process.env.WEB_ROOT ?? '' },
   /** Порожньо = листи пишуться в лог. Лише для розробки. */
   get smtpUrl() { return process.env.SMTP_URL ?? '' },
+  /** MAIL=off: реєстрація без підтвердження, жодних листів */
+  get mailEnabled() { return process.env.MAIL !== 'off' },
   get mailFrom() { return process.env.MAIL_FROM ?? 'Dirty Gym <noreply@localhost>' },
   /** Сховище фото груп, S3-сумісне */
   get photosS3() {

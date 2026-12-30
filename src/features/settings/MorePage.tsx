@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { db, SYNC_TABLES } from '../../db/db.ts'
 import { exportData, importData, removeExercise, removeTemplate, saveTemplate, templates, wipeLocal } from '../../db/repo.ts'
 import { MUSCLES, type TemplateRow } from '../../domain/types.ts'
-import { deleteAccount, forgotPassword, signIn, signOut, signOutOthers, signUp, syncNow, useSync } from '../../sync/service.ts'
+import { deleteAccount, forgotPassword, mailEnabled, signIn, signOut, signOutOthers, signUp, syncNow, useSync } from '../../sync/service.ts'
 import { isFallbackRemembered, resetFallback } from '../../voice/recognizer.ts'
 import { plural, time } from '../../ui/format.ts'
 import { Empty, Icon, Page, Segmented, Sheet, useToast } from '../../ui/kit.tsx'
@@ -46,6 +46,9 @@ function Account() {
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [mailOn, setMailOn] = useState<boolean | null>(null)
+  const form = s.server === 'ready' && !s.email
+  useEffect(() => { if (form) void mailEnabled().then(setMailOn) }, [form])
   if (s.server === 'none') return <section className="card"><h2 className="h2">Синхронізація</h2><p className="text-muted">Сервер не підключено. Дані зберігаються лише на цьому пристрої, тому час від часу роби резервну копію.</p></section>
   if (s.email) {
     const status = { idle: s.lastSync ? `Синхронізовано о ${time(s.lastSync)}` : 'Очікує синхронізації', syncing: 'Синхронізую…', offline: 'Немає зв’язку. Зміни збережено на пристрої.', error: `Не вдалося синхронізувати: ${s.error}`, conflict: 'На пристрої дані іншого акаунта. Синхронізацію зупинено, щоб їх не змішати.' }[s.status]
@@ -76,7 +79,8 @@ function Account() {
         <input className="field" type="password" autoComplete="current-password" placeholder="Пароль, від 8 символів" aria-label="Пароль" value={password} onChange={(e) => setPassword(e.target.value)} />
         {message && <p role="alert" className="text-warn">{message}</p>}
         <div className="flex gap-2"><button className="btn btn-main flex-1" disabled={busy || !mail || !password}>Увійти</button><button type="button" className="btn flex-1" disabled={busy || !mail || password.length < 8} onClick={() => void run(() => signUp(mail, password))}>Створити акаунт</button></div>
-        <button type="button" className="min-h-11 text-muted underline underline-offset-4 disabled:opacity-45" disabled={busy || !mail} onClick={() => void run(() => forgotPassword(mail))}>Забув пароль</button>
+        {mailOn === true && <button type="button" className="min-h-11 text-muted underline underline-offset-4 disabled:opacity-45" disabled={busy || !mail} onClick={() => void run(() => forgotPassword(mail))}>Забув пароль</button>}
+        {mailOn === false && <p className="text-[14px] text-muted">Збережи пароль: відновити його самостійно поки не можна.</p>}
       </form>
     </section>
   )

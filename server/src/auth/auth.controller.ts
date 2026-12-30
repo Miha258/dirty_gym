@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common'
 import type { Request, Response } from 'express'
+import { config } from '../common/config.js'
 import { Db } from '../common/db.js'
 import * as v from '../common/validate.js'
 import { AuthService } from './auth.service.js'
@@ -18,12 +19,20 @@ const EXPIRED = messagePage('Посилання не діє', 'Воно заст
 export class AuthController {
   constructor(private readonly auth: AuthService, private readonly sessions: Sessions, private readonly db: Db) {}
 
+  /** Що показувати у формі входу */
+  @Get('options')
+  options() {
+    return { mail: config.mailEnabled }
+  }
+
   @Post('register')
   @UseGuards(AuthIpLimit)
   @HttpCode(202)
-  async register(@Body() body: unknown) {
+  async register(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body() body: unknown) {
     const b = v.object(body)
-    await this.auth.register(v.email(b.email), v.newPassword(b.password))
+    const [email, password] = [v.email(b.email), v.newPassword(b.password)]
+    if (!config.mailEnabled) return { user: await this.auth.registerNow(req, res, email, password) }
+    await this.auth.register(email, password)
     return { status: 'check_email' }
   }
 

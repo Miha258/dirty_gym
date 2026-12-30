@@ -10,8 +10,8 @@ set -a; . "$env_file"; set +a
 [ -z "${PHOTOS_URL:-}" ] || : "${PHOTOS_SIGNING_KEY:?Для PHOTOS_URL потрібен PHOTOS_SIGNING_KEY}"
 
 tag=$(date -u +%Y%m%d-%H%M%S)
-profiles=''
-if [ -z "${SMTP_URL:-}" ]; then SMTP_URL=smtp://mail:1025; profiles=testmail; fi
+# Без SMTP додаток працює без листів: реєстрація одразу впускає
+mail=on; [ -n "${SMTP_URL:-}" ] || mail=off
 remote() { ssh -i "$SSH_KEY" -o IdentitiesOnly=yes -o ConnectTimeout=15 "$SERVER" "$@"; }
 # Значення йдуть через stdin, щоб не світитися в списку процесів
 put() { remote "umask 077; cat > /opt/dirty-gym/$1.new && mv /opt/dirty-gym/$1.new /opt/dirty-gym/$1"; }
@@ -23,13 +23,13 @@ COPYFILE_DISABLE=1 tar -cz --exclude node_modules --exclude dist --exclude .DS_S
   Dockerfile .dockerignore package.json package-lock.json index.html vite.config.ts tsconfig.json public src \
   server/package.json server/package-lock.json server/tsconfig.json server/catalog.json server/src server/migrations | remote 'tar -xz -C /opt/dirty-gym/source'
 COPYFILE_DISABLE=1 tar -cz -C deploy/server compose.yml caddy db-init | remote 'tar -xz -C /opt/dirty-gym'
-printf '%s\n' "PUBLIC_URL=https://$DOMAIN" "MAIL_FROM=$MAIL_FROM" \
+printf '%s\n' "PUBLIC_URL=https://$DOMAIN" "MAIL=$mail" "MAIL_FROM=$MAIL_FROM" \
   "PHOTOS_S3_ENDPOINT=$PHOTOS_S3_ENDPOINT" "PHOTOS_S3_BUCKET=$PHOTOS_S3_BUCKET" "PHOTOS_S3_REGION=${PHOTOS_S3_REGION:-auto}" \
   "PHOTOS_S3_ACCESS_KEY=$PHOTOS_S3_ACCESS_KEY" "PHOTOS_S3_SECRET_KEY=$PHOTOS_S3_SECRET_KEY" \
   "PHOTOS_URL=${PHOTOS_URL:-}" "PHOTOS_SIGNING_KEY=${PHOTOS_SIGNING_KEY:-}" | put app.env
-printf '%s\n' "SMTP_URL=$SMTP_URL" | put worker.env
+printf '%s\n' "SMTP_URL=${SMTP_URL:-}" | put worker.env
 
-remote bash -s -- "$tag" "$DOMAIN" "$profiles" <<'REMOTE'
+remote bash -s -- "$tag" "$DOMAIN" <<'REMOTE'
 set -euo pipefail
 cd /opt/dirty-gym
 step() { printf '\n── %s\n' "$*"; }
@@ -43,7 +43,7 @@ fi
 step "Збірка dirty-gym:$1"
 docker build -q -t "dirty-gym:$1" source
 [ ! -f .env ] || cp .env .env.previous
-{ cat secrets.env; printf '%s\n' "TAG=$1" "DOMAIN=$2" "COMPOSE_PROFILES=$3"; } > .env
+{ cat secrets.env; printf '%s\n' "TAG=$1" "DOMAIN=$2"; } > .env
 
 step База
 docker compose up -d --wait db < /dev/null
@@ -69,4 +69,4 @@ for i in $(seq 1 30); do # перший сертифікат зазвичай п
   sleep 3
 done
 echo "$health"
-[ -z "$profiles" ] || printf 'Листи поки лишаються на сервері:\n  ssh -i %s -N -L 18026:127.0.0.1:8025 %s\n  і відкрий http://localhost:18026\n' "$SSH_KEY" "$SERVER"
+[ "$mail" = on ] || echo 'Пошта вимкнена: SMTP_URL порожній'

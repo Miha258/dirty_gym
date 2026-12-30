@@ -36,6 +36,13 @@ services:
     environment: { <<: *env, DATABASE_URL: postgres://gym_api:local-api@db/gym }
     ports: ['127.0.0.1:3100:3100']
     depends_on: { migrate: { condition: service_completed_successfully } }
+  # Той самий сервер у режимі без пошти, лише для тестів
+  api-nomail:
+    <<: *app
+    profiles: [nomail]
+    environment: { <<: *env, PUBLIC_URL: 'http://localhost:3101', MAIL: 'off', SMTP_URL: '', DATABASE_URL: postgres://gym_api:local-api@db/gym }
+    ports: ['127.0.0.1:3101:3100']
+    depends_on: { migrate: { condition: service_completed_successfully } }
   worker:
     <<: *app
     command: node dist/worker.js

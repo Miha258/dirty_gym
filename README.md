@@ -61,7 +61,7 @@ npm test                     # логіка, парсер голосу, синх
 npm run e2e                  # Chrome (потрібен встановлений) і WebKit: npx playwright install webkit
 
 # Далі потрібен docker compose up. Тести створюють і видаляють акаунти, тому лише для локального стека
-npm run test:server
+npm run test:server          # режим без пошти: docker compose --profile nomail up -d, API_NOMAIL_URL=http://localhost:3101
 E2E_URL=http://localhost:3100 npm run e2e
 npm run load                 # 42, 84 і 420 запитів за секунду проти цілей затримки
 ```
@@ -99,7 +99,11 @@ deploy/test-cluster.sh down
    deploy/server/deploy.sh deploy/production.env
    ```
 
-**Пошта.** Поки `SMTP_URL` порожній, листи лишаються на сервері: `ssh -i ~/.ssh/dirty_gym_vps -N -L 18026:127.0.0.1:8025 deploy@<сервер>`, потім http://localhost:18026. Для справжніх користувачів SMTP обов'язковий.
+**Пошта.** Поки `SMTP_URL` порожній, листів немає: акаунт діє одразу після реєстрації, email не перевіряється, кнопки «Забув пароль» немає. Якщо хтось забув пароль, адміністратор видає одноразове посилання:
+```bash
+ssh -i ~/.ssh/dirty_gym_vps deploy@<сервер> 'cd /opt/dirty-gym && docker compose exec -T api node dist/reset-link.js user@example.com'
+```
+Заповни `SMTP_URL`, викоти ще раз, і підтвердження та відновлення поштою ввімкнуться.
 
 **На сервері** все лежить у `/opt/dirty-gym`: `docker compose ps`, `docker compose logs -f api worker`. Паролі бази в `secrets.env`; без цього файла база лишиться недоступною для додатка.
 

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
-import { Injectable, UnauthorizedException } from '@nestjs/common'
+import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import type { Request, Response } from 'express'
+import { config } from '../common/config.js'
 import { Db } from '../common/db.js'
 import { enqueue } from '../outbox/enqueue.js'
 import { hashPassword, verifyPassword } from './passwords.js'
-import { RateLimit, tooMany } from './rate-limit.js'
+import { clientKey, RateLimit, tooMany } from './rate-limit.js'
 import { hashToken, Sessions } from './session.js'
 
 const emailKey = (prefix: string, email: string) => `${prefix}:${createHash('sha256').update(email).digest('hex')}`
@@ -22,6 +23,17 @@ export class AuthService {
       const { rows } = await tx.query<{ id: string }>('insert into pending_registrations (email, password_hash) values ($1, $2) returning id', [email, passwordHash])
       await enqueue(tx, 'mail.verify', { pendingId: rows[0].id })
     })
+  }
+
+  /** Без листів: акаунт діє одразу. Тут форма неминуче видає, що email зайнятий. */
+  async registerNow(req: Request, res: Response, email: string, password: string) {
+    // Лист більше не стримує масові реєстрації, тому окремий ліміт на адресу; 30, бо зал може бути за одним Wi-Fi
+    const wait = await this.limits.hit(`register:${clientKey(req.ip)}`, 30, 3600)
+    if (wait) tooMany(res, wait)
+    const { rows } = await this.db.pool.query<{ id: string }>('insert into users (email, password_hash) values ($1, $2) on conflict (email) do nothing returning id', [email, await hashPassword(password)])
+    if (!rows[0]) throw new ConflictException('Акаунт із таким email уже є. Увійди зі своїм паролем.')
+    await this.sessions.create(res, rows[0].id, req.headers['user-agent'])
+    return { id: rows[0].id, email }
   }
 
   async verify(token: string): Promise<boolean> {
@@ -43,7 +55,7 @@ export class AuthService {
     if (wait) tooMany(res, wait)
     const { rows } = await this.db.pool.query<{ id: string; password_hash: string }>('select id, password_hash from users where email = $1', [email])
     if (!(await verifyPassword(password, rows[0]?.password_hash))) {
-      throw new UnauthorizedException('Неправильний email або пароль. Якщо щойно зареєструвався, спершу підтвердь email за посиланням у листі.')
+      throw new UnauthorizedException(`Неправильний email або пароль.${config.mailEnabled ? ' Якщо щойно зареєструвався, спершу підтвердь email за посиланням у листі.' : ''}`)
     }
     await this.limits.clear(key)
     await this.sessions.create(res, rows[0].id, req.headers['user-agent'])
@@ -51,6 +63,7 @@ export class AuthService {
   }
 
   async forgot(email: string) {
+    if (!config.mailEnabled) throw new NotFoundException('Відновлення пароля поки недоступне')
     if (await this.mailLimited(email)) return
     const { rows } = await this.db.pool.query<{ id: string }>('select id from users where email = $1', [email])
     if (rows[0]) await enqueue(this.db.pool, 'mail.reset', { userId: rows[0].id })
