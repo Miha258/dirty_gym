@@ -40,7 +40,5 @@ export const phone = ios || android
 export const embedded = android ? /; wv\)|Instagram|FBA[NV]|Telegram/.test(ua) : ios && (/Instagram|FBA[NV]|Line\//.test(ua) || !/Safari\//.test(ua))
 /** Відкриває ту саму сторінку в Chrome; на iPhone такого способу немає */
 export const chromeLink = () => `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`
-
-export const steps = ios
-  ? ['Натисни «Поділитися»: квадрат зі стрілкою вгору. Якщо його не видно, спершу «•••».', 'Вибери «На початковий екран».', 'Натисни «Додати».']
-  : ['Відкрий меню браузера «⋮».', 'Вибери «Встановити додаток» або «Додати на головний екран».']
+/** Chrome, Firefox та Edge на iPhone тримають «Поділитися» біля адреси */
+export const iosSafari = ios && !/CriOS|FxiOS|EdgiOS/.test(ua)

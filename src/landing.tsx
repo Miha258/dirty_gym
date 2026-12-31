@@ -42,6 +42,7 @@ function Install() {
 function Landing() {
   useUpdate(true)
   // Щойно браузер дозволив встановлення, пропонуємо самі. Системне вікно він відкриє лише після дотику.
+  // iPhone такого дозволу не дає ніколи, тому там одразу показуємо кроки.
   const state = useInstall()
   const [closed, setClosed] = useState(false)
   return (
@@ -55,7 +56,7 @@ function Landing() {
         <ul className="mt-9 space-y-5">{FEATURES.map(([icon, title, text]) => <li key={title} className="flex gap-4"><span className="mt-0.5 text-accent-text"><Icon name={icon} /></span><span><span className="h2 block">{title}</span><span className="text-muted">{text}</span></span></li>)}</ul>
       </div>
       <img src="/landing/today.webp" width="780" height="1500" alt="" className="hidden w-full rounded-[28px] border border-line md:block" />
-      {state && state !== 'done' && !embedded && !closed && <InstallSheet onClose={() => setClosed(true)} />}
+      {(state || ios) && state !== 'done' && !embedded && !closed && <InstallSheet onClose={() => setClosed(true)} />}
     </main>
   )
 }

@@ -13,8 +13,16 @@ test('корінь сайту — лендінг, додаток відкрив�
   await page.goto('/')
   await expect(main(page)).toBeVisible()
   await expect(page.getByRole('navigation')).toHaveCount(0)
-  // Без системної пропозиції показуємо кроки
-  await expect(page.getByText(info.project.name === 'iphone' ? 'На початковий екран' : 'Відкрий меню браузера')).toBeVisible()
+  if (info.project.name === 'iphone') {
+    // Системної пропозиції на iPhone не буває: вікно з кроками відкривається саме
+    const alert = page.getByRole('dialog', { name: 'Встанови Dirty Gym' })
+    await expect(alert.getByRole('listitem')).toHaveCount(3)
+    await expect(alert).toContainText('Прогорни список униз')
+    await shot(page, 'alert')
+    await alert.getByRole('button', { name: 'Зрозуміло' }).click()
+    await expect(alert).toHaveCount(0)
+  }
+  await expect(page.getByRole('region', { name: 'Як встановити' })).toContainText(info.project.name === 'iphone' ? 'На початковий екран' : 'Відкрий меню браузера')
   await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))))
   await shot(page, 'steps', true)
   await page.getByRole('link', { name: 'Відкрити в браузері' }).click()
