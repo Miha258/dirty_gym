@@ -1,11 +1,15 @@
 import type { Tx } from '../common/db.js'
 
+export interface PushMessage { kind: 'request' | 'accepted' | 'gym' | 'month' | 'share'; title: string; body: string; url: string; tag: string; from: string }
+
 export interface Jobs {
   'mail.verify': { pendingId: string }
   'mail.exists': { email: string }
   'mail.reset': { userId: string }
   /** Видаляє файл, якщо його не використовує жодна гантеля */
   'photo.delete': { key: string }
+  /** Одна задача на пристрій: повтор після збою не дублює сповіщення на інших */
+  'push.send': { endpoint: string; message: PushMessage; expires: number }
   'leaderboard.week': { userId: string; week: string }
 }
 

@@ -34,5 +34,17 @@ export const config = {
   },
   /** CDN перед сховищем. null = фото віддає сам API */
   get photosCdn() { return process.env.PHOTOS_URL ? { url: new URL(process.env.PHOTOS_URL), secret: required('PHOTOS_SIGNING_KEY') } : null },
+  /** null = кнопки Google немає. Адреси можна підмінити лише для тестів */
+  get google() {
+    return process.env.GOOGLE_CLIENT_ID ? {
+      clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: required('GOOGLE_CLIENT_SECRET'),
+      authUrl: process.env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth', tokenUrl: process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token',
+    } : null
+  },
+  /** Порожньо = сповіщень немає. Приватний ключ потрібен лише воркеру */
+  get vapidPublicKey() { return process.env.VAPID_PUBLIC_KEY ?? '' },
+  get vapidPrivateKey() { return required('VAPID_PRIVATE_KEY') },
+  /** Додатковий дозволений хост push-сервісу, лише для тестів */
+  get pushTestHost() { return process.env.PUSH_TEST_HOST ?? '' },
   get secureCookies() { return this.publicUrl.protocol === 'https:' },
 }

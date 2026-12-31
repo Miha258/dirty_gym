@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { activeWorkout, startWorkout, templates, workoutExercises, workouts } from '../../db/repo.ts'
 import { day } from '../../ui/format.ts'
 import { Icon, Page } from '../../ui/kit.tsx'
+import { GymCard } from '../bros/alerts.tsx'
 import { useExercises } from '../shared.tsx'
 import { ActiveWorkout } from './ActiveWorkout.tsx'
 
@@ -29,6 +30,7 @@ function Start() {
   return (
     <Page title={new Date().toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())} action={<img src="/icon.svg" alt="Dirty Gym" className="size-11 flex-none" />}>
       <button type="button" className="btn btn-main !min-h-16 w-full text-lg" onClick={() => start('Тренування', [])}>Почати тренування</button>
+      <GymCard />
       {tpl.length > 0 && <h2 className="h2 pt-3">За шаблоном</h2>}
       {tpl.map((t) => (
         <button key={t.id} type="button" className={row} onClick={() => start(t.name, t.exercise_ids)}>

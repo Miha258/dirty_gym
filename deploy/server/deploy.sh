@@ -9,6 +9,9 @@ set -a; . "$env_file"; set +a
 : "${SERVER:?}" "${SSH_KEY:?}" "${DOMAIN:?}" "${MAIL_FROM:?}" "${PHOTOS_S3_ENDPOINT:?}" "${PHOTOS_S3_BUCKET:?}" "${PHOTOS_S3_ACCESS_KEY:?}" "${PHOTOS_S3_SECRET_KEY:?}"
 [ -z "${PHOTOS_URL:-}" ] || : "${PHOTOS_SIGNING_KEY:?Для PHOTOS_URL потрібен PHOTOS_SIGNING_KEY}"
 
+[ -z "${GOOGLE_CLIENT_ID:-}" ] || : "${GOOGLE_CLIENT_SECRET:?Для GOOGLE_CLIENT_ID потрібен GOOGLE_CLIENT_SECRET}"
+[ -z "${VAPID_PUBLIC_KEY:-}" ] || : "${VAPID_PRIVATE_KEY:?Для VAPID_PUBLIC_KEY потрібен VAPID_PRIVATE_KEY}"
+
 tag=$(date -u +%Y%m%d-%H%M%S)
 # Без SMTP додаток працює без листів: реєстрація одразу впускає
 mail=on; [ -n "${SMTP_URL:-}" ] || mail=off
@@ -26,8 +29,9 @@ COPYFILE_DISABLE=1 tar -cz -C deploy/server compose.yml caddy db-init | remote '
 printf '%s\n' "PUBLIC_URL=https://$DOMAIN" "MAIL=$mail" "MAIL_FROM=$MAIL_FROM" \
   "PHOTOS_S3_ENDPOINT=$PHOTOS_S3_ENDPOINT" "PHOTOS_S3_BUCKET=$PHOTOS_S3_BUCKET" "PHOTOS_S3_REGION=${PHOTOS_S3_REGION:-auto}" \
   "PHOTOS_S3_ACCESS_KEY=$PHOTOS_S3_ACCESS_KEY" "PHOTOS_S3_SECRET_KEY=$PHOTOS_S3_SECRET_KEY" \
-  "PHOTOS_URL=${PHOTOS_URL:-}" "PHOTOS_SIGNING_KEY=${PHOTOS_SIGNING_KEY:-}" | put app.env
-printf '%s\n' "SMTP_URL=${SMTP_URL:-}" | put worker.env
+  "PHOTOS_URL=${PHOTOS_URL:-}" "PHOTOS_SIGNING_KEY=${PHOTOS_SIGNING_KEY:-}" \
+  "GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}" "GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}" "VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}" | put app.env
+printf '%s\n' "SMTP_URL=${SMTP_URL:-}" "VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}" | put worker.env
 
 remote bash -s -- "$tag" "$DOMAIN" <<'REMOTE'
 set -euo pipefail
@@ -70,3 +74,5 @@ for i in $(seq 1 30); do # перший сертифікат зазвичай п
 done
 echo "$health"
 [ "$mail" = on ] || echo 'Пошта вимкнена: SMTP_URL порожній'
+[ -n "${GOOGLE_CLIENT_ID:-}" ] || echo 'Вхід через Google вимкнено: GOOGLE_CLIENT_ID порожній'
+[ -n "${VAPID_PUBLIC_KEY:-}" ] || echo 'Сповіщення вимкнено: VAPID_PUBLIC_KEY порожній'

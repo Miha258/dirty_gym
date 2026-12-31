@@ -1,16 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
 import { addDumbbell, dumbbells, rateDumbbell, removeDumbbell, undoDumbbellScore } from '../../db/repo.ts'
 import { rankDumbbells } from '../../domain/dumbbells.ts'
 import { attempt, useSync } from '../../sync/service.ts'
 import { num } from '../../ui/format.ts'
 import { Empty, Icon, Page, Segmented, Sheet, useToast } from '../../ui/kit.tsx'
+import { DirtTabs } from '../shared.tsx'
 import { GroupView } from './GroupView.tsx'
 import { clearPending, createGroup, type GroupRef, joinGroup, myGroups, pendingCode, takeCodeFromLink } from './groups.ts'
 import { AddDumbbell, Photo, RankList, Scores, votes } from './parts.tsx'
 
-const back = <Link to="/more" className="grid size-12 place-items-center text-muted" aria-label="Назад"><Icon name="close" /></Link>
 const SELECTED = 'dumbbellGroup'
 
 export function DumbbellsPage() {
@@ -35,7 +34,8 @@ export function DumbbellsPage() {
   const current = groups.find((g) => g.id === selected)
   const closeAdd = () => { clearPending(); setAdding(false) }
   return (
-    <Page title="Грязь" action={back}>
+    <Page title="Грязь">
+      <DirtTabs value="dumbbells" />
       {server !== 'none' && (
         <div role="group" aria-label="Чий рейтинг" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
           <button type="button" className="chip" aria-pressed={!current} onClick={() => select('')}>Мій</button>
@@ -45,9 +45,7 @@ export function DumbbellsPage() {
       )}
       {offline && <p role="status" className="text-warn">Групи недоступні: немає зв’язку із сервером.</p>}
       {current ? <GroupView key={current.id} id={current.id} onLeft={() => { select(''); void load() }} /> : <Local />}
-      {adding && (email
-        ? <GroupSheet onClose={closeAdd} onDone={async (id) => { closeAdd(); select(id); await load() }} />
-        : <Sheet title="Спільний рейтинг" onClose={closeAdd}><p className="text-muted">Щоб оцінювати разом, увійди або створи акаунт, а потім повернись сюди.{pendingCode() && ' Запрошення збережено.'}</p><Link to="/more" className="btn btn-main mt-4 w-full">До входу</Link></Sheet>)}
+      {adding && <GroupSheet onClose={closeAdd} onDone={async (id) => { closeAdd(); select(id); await load() }} />}
     </Page>
   )
 }

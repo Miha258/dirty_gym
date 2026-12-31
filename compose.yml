@@ -15,6 +15,14 @@ x-app: &app
     PHOTOS_S3_SECRET_KEY: local-secret
     PHOTOS_URL: ${PHOTOS_URL:-} # порожньо = фото віддає API, без Worker
     PHOTOS_SIGNING_KEY: ${PHOTOS_SIGNING_KEY:-}
+    # Ключі лише для локального стека. Підставні Google і push-сервіс піднімають тести на цьому комп'ютері
+    VAPID_PUBLIC_KEY: BPpDSsvA6QEHM-MCNFD9p_9PWONWJMY87ircIcSdKzsIHZhRc3BHWBE469bN9fWzHHAVb8DBIMN4VgDNzuOj6dc
+    VAPID_PRIVATE_KEY: OjKexL1B581FYy8BzzIchQ-40bZrUkUfCyTlQMPihh0
+    PUSH_TEST_HOST: host.docker.internal:39555
+    GOOGLE_CLIENT_ID: local-client
+    GOOGLE_CLIENT_SECRET: local-secret
+    GOOGLE_AUTH_URL: http://127.0.0.1:39556/auth
+    GOOGLE_TOKEN_URL: http://host.docker.internal:39556/token
 
 services:
   db:

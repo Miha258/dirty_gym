@@ -5,6 +5,7 @@ import { dateKey, rollingAverage } from '../../domain/stats.ts'
 import { MEASURES, type Measure } from '../../domain/types.ts'
 import { day, kg, num, parseNum } from '../../ui/format.ts'
 import { Icon, Page, Segmented, Sheet, Stepper, useToast } from '../../ui/kit.tsx'
+import { ProgressTabs } from '../shared.tsx'
 import { rangeStart, RANGES, TrendChart, type Range } from '../../ui/TrendChart.tsx'
 
 const KEYS = Object.keys(MEASURES) as Measure[]
@@ -22,7 +23,8 @@ export function BodyPage() {
   const series = (m: Measure) => measures.flatMap((r) => (r[m] == null ? [] : [{ date: r.id, value: r[m] }]))
   const shown = series(measure).filter((p) => p.date >= from)
   return (
-    <Page title="Тіло">
+    <Page title="Прогрес">
+      <ProgressTabs value="body" />
       <WeightForm key={weights.at(-1)?.updated_at ?? 'none'} last={weights.at(-1)?.weight ?? null} today={weights.at(-1)?.id === dateKey(new Date())} />
       <div className="pt-3"><Segmented label="Період" value={range} options={RANGES} onChange={setRange} /></div>
       <section className="card">

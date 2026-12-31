@@ -31,7 +31,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('link', { name: 'Прогрес' }).click()
     await expect(page.locator('.recharts-line-dot').first()).toBeVisible()
     await shot('progress')
-    await page.getByRole('link', { name: 'Тіло' }).click()
+    await page.getByRole('button', { name: 'Тіло' }).click()
     await expect(page.locator('.recharts-line-dot').first()).toBeVisible()
     await shot('body')
     await page.getByRole('link', { name: 'Історія' }).click()

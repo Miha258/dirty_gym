@@ -5,6 +5,7 @@ import { api, ApiError, NoServerError, remote } from './api.ts'
 import { DifferentAccountError, syncOnce } from './engine.ts'
 
 interface Account { id: string; email: string }
+export interface ServerOptions { mail: boolean; google: boolean; push: string | null }
 export interface SyncState {
   /** none: застосунок працює без бекенду */
   server: 'unknown' | 'none' | 'ready'
@@ -14,12 +15,14 @@ export interface SyncState {
   /** Сесія завершилась: дані на пристрої, але треба увійти знову */
   expired: boolean
   lastSync: number | null
+  /** На пристрої дані іншого акаунта. Тримається між спробами синхронізації, щоб чужі дані не блимали */
+  conflict: boolean
 }
 
 // Акаунт пам'ятаємо локально, щоб без мережі не показувати форму входу
 const ACCOUNT_KEY = 'account'
 let account: Account | null = JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? 'null')
-let state: SyncState = { server: account ? 'ready' : 'unknown', email: account?.email ?? null, status: 'idle', error: null, expired: false, lastSync: null }
+let state: SyncState = { server: account ? 'ready' : 'unknown', email: account?.email ?? null, status: 'idle', error: null, expired: false, lastSync: null, conflict: false }
 const subs = new Set<() => void>()
 const set = (p: Partial<SyncState>) => {
   state = { ...state, ...p }
@@ -31,7 +34,7 @@ function setAccount(a: Account | null, expired = false) {
   account = a
   if (a) localStorage.setItem(ACCOUNT_KEY, JSON.stringify(a))
   else localStorage.removeItem(ACCOUNT_KEY)
-  set({ server: 'ready', email: a?.email ?? null, expired, status: 'idle', error: null })
+  set({ server: 'ready', email: a?.email ?? null, expired, status: 'idle', error: null, conflict: false })
 }
 
 let running = false
@@ -61,11 +64,11 @@ export async function syncNow(): Promise<void> {
     set({ status: 'syncing', error: null })
     await syncOnce(db, remote, account!.id)
     retryDelay = 15_000
-    set({ status: 'idle', lastSync: Date.now() })
+    set({ status: 'idle', lastSync: Date.now(), conflict: false })
   } catch (e) {
     if (e instanceof NoServerError) set({ server: 'none', status: 'idle' })
     else if (e instanceof ApiError && e.status === 401) setAccount(null, account !== null)
-    else if (e instanceof DifferentAccountError) set({ status: 'conflict', error: e.message })
+    else if (e instanceof DifferentAccountError) set({ status: 'conflict', error: e.message, conflict: true })
     else {
       const offline = !navigator.onLine || !(e instanceof ApiError)
       set({ status: offline ? 'offline' : 'error', error: e instanceof Error ? e.message : String(e) })
@@ -115,8 +118,12 @@ export const signUp = (email: string, password: string) =>
       void syncNow()
     }
   }).then((e) => e ?? (account ? null : 'Лист надіслано. Підтвердь email за посиланням, повернись сюди й увійди.'))
-/** Чи надсилає сервер листи. Якщо не дізнались, вважаємо, що так: гірше сховати відновлення пароля даремно. */
-export const mailEnabled = () => api<{ mail: boolean }>('GET', '/auth/options').then((o) => o.mail, () => true)
+let options: Promise<ServerOptions> | null = null
+/** Що вміє сервер. Невдалу відповідь не запам'ятовуємо. */
+export function serverOptions(): Promise<ServerOptions> {
+  options ??= api<ServerOptions>('GET', '/auth/options').catch((e) => { options = null; throw e })
+  return options
+}
 export const forgotPassword = (email: string) =>
   attempt(async () => {
     await api('POST', '/auth/password/forgot', { email })
@@ -124,13 +131,17 @@ export const forgotPassword = (email: string) =>
 export const signOut = () =>
   attempt(async () => {
     await api('POST', '/auth/logout', {})
+    // Наступна людина на цьому пристрої не має отримувати чужих сповіщень
+    localStorage.removeItem('push')
+    void navigator.serviceWorker?.getRegistration().then(async (r) => (await r?.pushManager?.getSubscription())?.unsubscribe()).catch(() => {})
     setAccount(null)
   })
 export const signOutOthers = () => attempt(async () => { await api('DELETE', '/auth/sessions') })
-/** Дані на пристрої лишаються й стають «нічиїми»: їх можна віддати новому акаунту. */
-export const deleteAccount = (password: string) =>
+export const hasPassword = async () => (await api<{ user: { password: boolean } }>('GET', '/auth/me')).user.password
+/** Дані на пристрої лишаються й стають «нічиїми»: їх можна віддати новому акаунту. proof: пароль або, якщо вхід лише через Google, свій email */
+export const deleteAccount = (proof: { password: string } | { email: string }) =>
   attempt(async () => {
-    await api('POST', '/account/delete', { password })
+    await api('POST', '/account/delete', proof)
     await db.transaction('rw', [...SYNC_TABLES.map((t) => db.rows(t)), db.meta], async () => {
       await db.meta.clear()
       for (const t of SYNC_TABLES) await db.rows(t).toCollection().modify({ dirty: 1 })

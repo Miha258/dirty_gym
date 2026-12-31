@@ -9,7 +9,9 @@ async function phone(browser: Browser, signedIn = true) {
   page.setDefaultTimeout(10_000)
   page.on('dialog', (d) => void d.accept())
   const signIn = async () => {
-    const [name, value] = (await quickUser()).cookie.split('=')
+    const user = await quickUser()
+    await user.call('PUT', '/api/bros/me', { name: 'Тестер' })
+    const [name, value] = user.cookie.split('=')
     await context.addCookies([{ name, value, url: process.env.E2E_URL! }])
   }
   if (signedIn) await signIn()
@@ -31,6 +33,7 @@ test('спільний рейтинг: створити, запросити, о�
   await a.goto('/more')
   await expect(a.getByText(/Синхронізовано о/)).toBeVisible()
   await a.getByRole('link', { name: 'Грязь' }).click()
+  await a.getByRole('button', { name: 'Гантелі' }).click()
   await a.getByRole('button', { name: 'Група', exact: true }).click()
   await a.getByLabel('Назва групи').fill('Зал на Подолі')
   await a.getByLabel('Псевдонім').fill('Капітан')
@@ -48,12 +51,10 @@ test('спільний рейтинг: створити, запросити, о�
   // Гість відкриває посилання без акаунта, входить і повертається: код не загубився
   const { page: b, signIn } = await phone(browser, false)
   await b.goto(`/more/dumbbells#join=${code}`)
-  await expect(b.getByText('Запрошення збережено')).toBeVisible()
+  await expect(b.getByRole('button', { name: 'Увійти', exact: true })).toBeVisible()
   expect(b.url()).not.toContain(code)
   await signIn()
-  await b.goto('/more')
-  await expect(b.getByText(/Синхронізовано о/)).toBeVisible()
-  await b.getByRole('link', { name: 'Грязь' }).click()
+  await b.goto('/')
   await expect(b.getByLabel('Код групи')).toHaveValue(code)
   await b.getByLabel('Псевдонім').fill('капітан')
   await b.getByRole('button', { name: 'Вступити в групу' }).click()

@@ -1,19 +1,24 @@
 import { defineConfig, devices } from '@playwright/test'
 
-/** E2E_URL=http://localhost:3100 — проти справжнього сервера (docker compose up) */
+/**
+ * Два режими. Без E2E_URL: додаток без сервера, ніби людина вже входила й зараз без мережі.
+ * E2E_URL=http://localhost:3100: справжній сервер (docker compose up), вхід, братва й групи.
+ */
 const url = process.env.E2E_URL
+const local = [{ name: 'account', value: JSON.stringify({ id: 'local', email: 'local@example.com' }) }]
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  testMatch: url ? /(cloud|groups|bros|nomail)\.spec\.ts/ : /(workout|voice|screens|dumbbells|install)\.spec\.ts/,
   fullyParallel: true,
   workers: 4,
   timeout: 20_000,
   reporter: 'list',
   // Пропозиція встановити додаток перекривала б екран; її перевіряє install.spec.ts
-  use: { storageState: { cookies: [], origins: [{ origin: url ?? 'http://localhost:4173', localStorage: [{ name: 'install-later', value: '9999999999999' }] }] }, baseURL: url ?? 'http://localhost:4173', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' },
+  use: { storageState: { cookies: [], origins: [{ origin: url ?? 'http://localhost:4173', localStorage: [{ name: 'install-later', value: '9999999999999' }, ...(url ? [] : local)] }] }, baseURL: url ?? 'http://localhost:4173', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' },
   projects: [
     { name: 'android', use: { ...devices['Pixel 7'], channel: 'chrome', locale: 'uk-UA' } },
     { name: 'iphone', use: { ...devices['iPhone 13'], locale: 'uk-UA' } },
   ],
-  webServer: url ? undefined : { command: 'npm run build && npm run preview', url: 'http://localhost:4173', reuseExistingServer: true },
+  webServer: url ? undefined : { command: 'npm run build && npm run preview', env: { API_URL: 'http://127.0.0.1:9' }, url: 'http://localhost:4173', reuseExistingServer: true },
 })

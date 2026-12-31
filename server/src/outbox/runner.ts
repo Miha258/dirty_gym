@@ -3,6 +3,7 @@ import type { Db } from '../common/db.js'
 import { outboxFailed, outboxLag } from '../common/metrics.js'
 import { recomputeWeek } from '../leaderboard/recompute.js'
 import { PhotoStorage } from '../photos/storage.js'
+import { sendPush } from '../push/send.js'
 import type { Jobs } from './enqueue.js'
 import { sendExists, sendReset, sendVerify } from './mail.js'
 
@@ -28,6 +29,7 @@ export function runOne(db: Db): Promise<boolean> {
           if (!(await tx.query('select 1 from group_dumbbells where photo_key = $1', [key])).rowCount) await photos.delete(key)
           break
         }
+        case 'push.send': await sendPush(tx, job.payload as Jobs['push.send']); break
         case 'leaderboard.week': { const p = job.payload as Jobs['leaderboard.week']; await recomputeWeek(tx, p.userId, p.week); break }
         default: throw new Error(`Невідома задача ${String(job.kind)}`)
       }
@@ -47,6 +49,7 @@ export async function cleanup(db: Db) {
   await db.pool.query('delete from sessions where expires_at < now()')
   await db.pool.query('delete from email_tokens where expires_at < now()')
   await db.pool.query(`delete from pending_registrations where created_at < now() - interval '2 days'`)
+  await db.pool.query('delete from nearby where expires_at < now()')
   await db.pool.query('delete from rate_limits where resets_at < now()')
 }
 export async function measure(db: Db) {

@@ -1,0 +1,261 @@
+import { Body, ConflictException, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common'
+import type { Response } from 'express'
+import { RateLimit, tooMany } from '../auth/rate-limit.js'
+import { type AuthUser, CurrentUser, SessionGuard } from '../auth/session.js'
+import { Db, type Tx } from '../common/db.js'
+import * as v from '../common/validate.js'
+import { notify } from '../push/send.js'
+
+const MAX_BROS = 200
+const GYM_HOURS = 4
+/** GPS у приміщенні помиляється на десятки метрів, а зал буває великий */
+const NEARBY_METERS = 300
+/** Додаток оновлює позицію кожні 5 секунд; хто закрив екран, зникає майже одразу */
+const NEARBY_SECONDS = 30
+const FEED_PAGE = 20
+const NO_BRO = 'Цієї людини немає у твоїй братві'
+const NAME = `coalesce(u.name, 'Без імені')`
+/** Дані про тренування читає функція, що сама перевіряє дружбу; межа навантаження як у рейтингу */
+const SETS = `select *, case when reps = 1 then load when reps <= 15 then load * (1 + reps / 30.0) end as e1rm from bro_sets($1, $2) where load between 0 and 600`
+
+@Controller('api/bros')
+@UseGuards(SessionGuard)
+export class BrosController {
+  constructor(private readonly db: Db, private readonly limits: RateLimit) {}
+
+  /** Усе для екрана «Братва», кнопки «Я в залі» й вікна із заявкою. Додаток питає це кожні 15 секунд. */
+  @Get()
+  async state(@CurrentUser() user: AuthUser) {
+    const [me, bros] = await Promise.all([
+      this.db.pool.query(`select u.name, u.invite_code as code, p.since as gym_since, (select max(created_at) from month_posts where user_id = u.id) as posted_at from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [user.id]),
+      this.db.pool.query<{ status: string; mine: boolean }>(
+        `select u.id, ${NAME} as name, b.status, b.requested_by = $1 as mine, case when b.status = 'accepted' then p.since end as gym_since
+         from bros b join users u on u.id = b.bro_id left join gym_presence p on p.user_id = u.id and p.until > now()
+         where b.user_id = $1 and (b.status <> 'declined' or b.requested_by = $1) order by p.since is null, lower(u.name), u.id`, [user.id]),
+    ])
+    const pick = (f: (b: { status: string; mine: boolean }) => boolean) => bros.rows.filter(f).map(({ status: _s, mine: _m, ...b }) => b)
+    // Відхилену заявку відправник бачить як «чекає»: про відмову не повідомляємо
+    return { me: me.rows[0], bros: pick((b) => b.status === 'accepted'), incoming: pick((b) => b.status === 'pending' && !b.mine), outgoing: pick((b) => b.status !== 'accepted' && b.mine) }
+  }
+
+  @Put('me')
+  @HttpCode(204)
+  async rename(@CurrentUser() user: AuthUser, @Body() body: unknown) {
+    await this.db.pool.query('update users set name = $2 where id = $1', [user.id, v.personName(v.object(body).name)])
+  }
+
+  // ── Заявки ──────────────────────────────────────────────────────────────
+
+  @Get('invite/:code')
+  async invite(@CurrentUser() user: AuthUser, @Param('code') code: string, @Res({ passthrough: true }) res: Response) {
+    await this.limit(res, `invite:${user.id}`, 60, 3600)
+    const u = await this.byCode(code)
+    return { id: u.id, name: u.name, me: u.id === user.id }
+  }
+
+  /** Додати можна за посиланням людини або коли обидва відкрили «Братва поруч» */
+  @Post('requests')
+  @HttpCode(200)
+  async request(@CurrentUser() user: AuthUser, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const b = v.object(body)
+    await this.limit(res, `bro:${user.id}`, 60, 3600)
+    const target = b.code !== undefined ? (await this.byCode(v.text(b.code, 'code', 40))).id : await this.nearbyPerson(user.id, b.nearby)
+    if (target === user.id) throw new ConflictException('Це твоє посилання. Надішли його другу.')
+    const status = await this.db.tx(async (tx) => {
+      const old = await this.lockPair(tx, user.id, target)
+      if (old?.status === 'accepted') return 'accepted'
+      if (old?.status === 'pending' && old.requested_by !== user.id) { await this.accept(tx, user.id, target); return 'accepted' }
+      // Після відмови тиждень не турбуємо людину знову
+      if (old && old.requested_by === user.id && (old.status === 'pending' || old.recent)) return 'pending'
+      await this.checkRoom(tx, user.id)
+      await tx.query(
+        `insert into friendships (low, high, requested_by, status) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid), $1, 'pending')
+         on conflict (low, high) do update set requested_by = excluded.requested_by, status = 'pending', updated_at = now()`, [user.id, target])
+      const name = await this.name(tx, user.id)
+      await notify(tx, [target], { kind: 'request', title: `${name} хоче в братву`, body: 'Прийняти чи відхилити?', url: '/bros', tag: `request:${user.id}`, from: user.id }, 3 * 86_400)
+      return 'pending'
+    })
+    return { status }
+  }
+
+  @Post('requests/:id/:answer')
+  @HttpCode(204)
+  async answer(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('answer') answer: string) {
+    if (!v.isUuid(id) || (answer !== 'accept' && answer !== 'decline')) throw new NotFoundException('Заявки вже немає')
+    await this.db.tx(async (tx) => {
+      const old = await this.lockPair(tx, user.id, id)
+      if (answer === 'accept' && old?.status === 'accepted') return
+      if (old?.status !== 'pending' || old.requested_by === user.id) throw new NotFoundException('Заявки вже немає')
+      if (answer === 'accept') return this.accept(tx, user.id, id)
+      await tx.query(`update friendships set status = 'declined', updated_at = now() where low = least($1::uuid, $2::uuid) and high = greatest($1::uuid, $2::uuid)`, [user.id, id])
+    })
+  }
+
+  /** Прибрати друга або скасувати свою заявку. Відмову не чіпаємо, інакше заявку можна було б надсилати без кінця */
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    if (!v.isUuid(id)) throw new NotFoundException(NO_BRO)
+    await this.db.pool.query(`delete from friendships where low = least($1::uuid, $2::uuid) and high = greatest($1::uuid, $2::uuid) and (status = 'accepted' or (status = 'pending' and requested_by = $1))`, [user.id, id])
+  }
+
+  // ── Зал і «поруч» ───────────────────────────────────────────────────────
+
+  @Put('gym')
+  @HttpCode(204)
+  async gym(@CurrentUser() user: AuthUser, @Body() body: unknown) {
+    const { here } = v.object(body)
+    if (typeof here !== 'boolean') v.bad('here: true або false')
+    if (!here) return void (await this.db.pool.query('update gym_presence set until = now() where user_id = $1 and until > now()', [user.id]))
+    await this.db.tx(async (tx) => {
+      // Блокування користувача: два швидкі дотики не мають надіслати два сповіщення
+      await tx.query('select 1 from users where id = $1 for no key update', [user.id])
+      const quiet = (await tx.query(`select 1 from gym_presence where user_id = $1 and notified_at > now() - interval '1 hour'`, [user.id])).rowCount
+      await tx.query(
+        `insert into gym_presence as p (user_id, since, until, notified_at) values ($1, now(), now() + make_interval(hours => $2), now())
+         on conflict (user_id) do update set
+           since = case when p.until > now() then p.since else now() end, until = excluded.until,
+           notified_at = case when p.notified_at < now() - interval '1 hour' then now() else p.notified_at end`, [user.id, GYM_HOURS])
+      // Не частіше разу на годину: випадкові дотики не мають засипати друзів
+      if (quiet) return
+      const { rows: bros } = await tx.query<{ bro_id: string }>(`select bro_id from bros where user_id = $1 and status = 'accepted'`, [user.id])
+      const name = await this.name(tx, user.id)
+      await notify(tx, bros.map((b) => b.bro_id), { kind: 'gym', title: `${name} у залі`, body: 'Тренування почалося. Підтягуйся!', url: '/bros', tag: `gym:${user.id}`, from: user.id }, 3600)
+    })
+  }
+
+  /** Бачать одне одного лише ті, хто зараз тримає цей екран відкритим. Відстань і координати не віддаємо. */
+  @Post('nearby')
+  @HttpCode(200)
+  async nearby(@CurrentUser() user: AuthUser, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const b = v.object(body)
+    const [lat, lon] = [v.number(b.lat, 'lat', -90, 90), v.number(b.lon, 'lon', -180, 180)]
+    await this.limit(res, `nearby:${user.id}`, 200, 900)
+    await this.db.pool.query(
+      `insert into nearby (user_id, lat, lon, expires_at) values ($1, $2, $3, now() + make_interval(secs => $4))
+       on conflict (user_id) do update set lat = excluded.lat, lon = excluded.lon, expires_at = excluded.expires_at`, [user.id, lat, lon, NEARBY_SECONDS])
+    return { people: await this.around(user.id) }
+  }
+  @Delete('nearby/me')
+  @HttpCode(204)
+  async hide(@CurrentUser() user: AuthUser) {
+    await this.db.pool.query('delete from nearby where user_id = $1', [user.id])
+  }
+
+  // ── Дашборд ─────────────────────────────────────────────────────────────
+
+  @Get('dashboard')
+  async dashboard(@CurrentUser() user: AuthUser, @Query('days') daysParam: unknown) {
+    const days = daysParam === undefined || daysParam === '7' ? 7 : daysParam === '30' ? 30 : v.bad('days: 7 або 30')
+    const { rows } = await this.db.pool.query(
+      `select u.id, ${NAME} as name, u.id = $1 as me, coalesce(t.workouts, 0) as workouts, round(coalesce(t.tonnage, 0))::float8 as tonnage
+       from (select $1::uuid as id union select bro_id from bros where user_id = $1 and status = 'accepted') p join users u using (id)
+       left join (select user_id, count(distinct workout_id)::int as workouts, sum(load * reps) filter (where external) as tonnage from (${SETS}) s group by user_id) t on t.user_id = u.id
+       order by lower(u.name), u.id`, [user.id, days])
+    return { days, people: rows }
+  }
+
+  /**
+   * Прев'ю друга (або себе): 30 днів, найкращі силові за 90 днів, останній прогрес за місяць.
+   * Силові й тоннаж лише з вагою снаряда: з підтягувань можна було б вирахувати вагу тіла.
+   */
+  @Get('people/:id')
+  async person(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    if (!v.isUuid(id) || (id !== user.id && !(await this.isBro(user.id, id)))) throw new NotFoundException(NO_BRO)
+    const [who, month, lifts, post] = await Promise.all([
+      this.db.pool.query(`select u.id, ${NAME} as name, p.since as gym_since from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [id]),
+      this.db.pool.query(`select count(distinct workout_id)::int as workouts, round(coalesce(sum(load * reps) filter (where external), 0))::float8 as tonnage, max(at) as last_at from (${SETS}) s where user_id = $3`, [user.id, 30, id]),
+      this.db.pool.query(`select exercise as name, round(max(e1rm)::numeric, 1)::float8 as e1rm from (${SETS}) s where user_id = $3 and external and e1rm > 0 group by exercise order by max(e1rm) desc limit 6`, [user.id, 90, id]),
+      this.db.pool.query('select month::text, weight_from, weight_to, workouts, lifts, created_at from month_posts where user_id = $1 order by month desc limit 1', [id]),
+    ])
+    return { ...who.rows[0], me: id === user.id, month: month.rows[0], lifts: lifts.rows, post: post.rows[0] ?? null }
+  }
+
+  /** Стрічка «Грязь». before — позначка останньої отриманої події */
+  @Get('feed')
+  async feed(@CurrentUser() user: AuthUser, @Query('before') before: unknown) {
+    const cursor = before === undefined ? null : typeof before === 'string' ? /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)\|([\w:-]{1,200})$/.exec(before) : v.bad('before')
+    if (before !== undefined && (!cursor || Number.isNaN(Date.parse(cursor[1])))) v.bad('before')
+    const { rows } = await this.db.pool.query<{ key: string; at: Date }>(
+      `select f.kind, f.key, f.at, u.id as user_id, ${NAME} as name, u.id = $1 as me, f.data from bro_feed($1, $2, $3, $4) f join users u on u.id = f.user_id order by f.at desc, f.key desc`,
+      [user.id, cursor?.[1] ?? null, cursor?.[2] ?? null, FEED_PAGE])
+    const last = rows.at(-1)
+    return { items: rows, next: rows.length === FEED_PAGE && last ? `${last.at.toISOString()}|${last.key}` : null }
+  }
+
+  // ── Прогрес за місяць ───────────────────────────────────────────────────
+
+  /** Числа рахує додаток, людина бачить їх перед публікацією. Один допис на місяць, повторний замінює. До третього числа підсумок іде за минулий місяць. */
+  @Put('month')
+  @HttpCode(204)
+  async post(@CurrentUser() user: AuthUser, @Body() body: unknown) {
+    const b = v.object(body)
+    const kg = (x: unknown, name: string) => (x === null ? null : v.number(x, name, 20, 400))
+    const [from, to] = [kg(b.weight_from, 'weight_from'), kg(b.weight_to, 'weight_to')]
+    if ((from === null) !== (to === null)) v.bad('Потрібні обидві ваги або жодної')
+    const workouts = v.number(b.workouts, 'workouts', 0, 200)
+    if (!Array.isArray(b.lifts) || b.lifts.length > 6 || (!b.lifts.length && from === null && workouts < 1)) v.bad('Некоректне поле lifts')
+    const lifts = (b.lifts as unknown[]).map((x) => { const l = v.object(x); return { name: v.text(l.name, 'name', 80), from: v.number(l.from, 'from', 0, 1000), to: v.number(l.to, 'to', 0, 1000) } })
+    await this.db.tx(async (tx) => {
+      const { rows } = await tx.query<{ fresh: boolean }>(
+        `insert into month_posts (user_id, month, weight_from, weight_to, workouts, lifts) values ($1, date_trunc('month', now() at time zone 'Europe/Kyiv' - interval '3 days')::date, $2, $3, $4, $5)
+         on conflict (user_id, month) do update set weight_from = excluded.weight_from, weight_to = excluded.weight_to, workouts = excluded.workouts, lifts = excluded.lifts, created_at = now()
+         returning xmax = 0 as fresh`, [user.id, from, to, Math.round(workouts), JSON.stringify(lifts)])
+      if (!rows[0].fresh) return
+      const { rows: bros } = await tx.query<{ bro_id: string }>(`select bro_id from bros where user_id = $1 and status = 'accepted'`, [user.id])
+      await notify(tx, bros.map((x) => x.bro_id), { kind: 'month', title: `${await this.name(tx, user.id)}: прогрес за місяць`, body: 'Глянь, що змінилося', url: '/feed', tag: `month:${user.id}`, from: user.id }, 86_400)
+    })
+  }
+  @Delete('month/latest')
+  @HttpCode(204)
+  async unpost(@CurrentUser() user: AuthUser) {
+    await this.db.pool.query('delete from month_posts where user_id = $1 and month = (select max(month) from month_posts where user_id = $1)', [user.id])
+  }
+
+  // ── Спільне ─────────────────────────────────────────────────────────────
+
+  private async limit(res: Response, key: string, max: number, seconds: number) {
+    const wait = await this.limits.hit(key, max, seconds)
+    if (wait) tooMany(res, wait)
+  }
+  private async byCode(code: string) {
+    const { rows } = await this.db.pool.query<{ id: string; name: string }>(`select u.id, ${NAME} as name from users u where u.invite_code = $1`, [code.trim().toLowerCase()])
+    if (!rows[0]) throw new NotFoundException('Посилання не діє. Попроси нове.')
+    return rows[0]
+  }
+  private async around(userId: string) {
+    const { rows } = await this.db.pool.query<{ id: string }>(
+      `select u.id, ${NAME} as name, case when b.status = 'accepted' then 'accepted' when b.requested_by = $1 then 'sent' when b.status = 'pending' then 'incoming' else 'none' end as status
+       from nearby me join nearby n on n.user_id <> me.user_id and n.expires_at > now() and abs(n.lat - me.lat) < 0.01
+       join users u on u.id = n.user_id left join bros b on b.user_id = $1 and b.bro_id = n.user_id
+       where me.user_id = $1 and me.expires_at > now()
+         and 2 * 6371000 * asin(least(1, sqrt(power(sin(radians(n.lat - me.lat) / 2), 2) + cos(radians(me.lat)) * cos(radians(n.lat)) * power(sin(radians(n.lon - me.lon) / 2), 2)))) <= $2
+       order by lower(u.name), u.id limit 50`, [userId, NEARBY_METERS])
+    return rows
+  }
+  private async nearbyPerson(userId: string, id: unknown): Promise<string> {
+    if (!v.isUuid(id) || !(await this.around(userId)).some((p) => p.id === id)) throw new NotFoundException('Людини вже немає поруч')
+    return id
+  }
+  private async isBro(userId: string, id: string) {
+    return (await this.db.pool.query(`select 1 from bros where user_id = $1 and bro_id = $2 and status = 'accepted'`, [userId, id])).rowCount === 1
+  }
+  private async name(tx: Tx, userId: string) {
+    return (await tx.query<{ name: string }>(`select ${NAME} as name from users u where u.id = $1`, [userId])).rows[0].name
+  }
+  /** Два одночасні запити однієї пари йдуть по черзі, навіть коли рядка ще немає */
+  private async lockPair(tx: Tx, a: string, b: string) {
+    await tx.query('select pg_advisory_xact_lock(hashtextextended(least($1::uuid, $2::uuid)::text || greatest($1::uuid, $2::uuid)::text, 5))', [a, b])
+    return (await tx.query<{ status: 'pending' | 'accepted' | 'declined'; requested_by: string; recent: boolean }>(
+      `select status, requested_by, updated_at > now() - interval '7 days' as recent from friendships where low = least($1::uuid, $2::uuid) and high = greatest($1::uuid, $2::uuid)`, [a, b])).rows[0]
+  }
+  private async checkRoom(tx: Tx, userId: string) {
+    const { rows } = await tx.query<{ n: number }>(`select count(*)::int as n from bros where user_id = $1 and (status = 'accepted' or requested_by = $1)`, [userId])
+    if (rows[0].n >= MAX_BROS) throw new ConflictException(`У братві може бути до ${MAX_BROS} людей`)
+  }
+  private async accept(tx: Tx, userId: string, id: string) {
+    await this.checkRoom(tx, userId)
+    await tx.query(`update friendships set status = 'accepted', updated_at = now() where low = least($1::uuid, $2::uuid) and high = greatest($1::uuid, $2::uuid)`, [userId, id])
+    await notify(tx, [id], { kind: 'accepted', title: `${await this.name(tx, userId)} тепер у твоїй братві`, body: 'Дивіться прогрес одне одного в дашборді', url: `/bros?person=${userId}`, tag: `accepted:${userId}`, from: userId }, 86_400)
+  }
+}

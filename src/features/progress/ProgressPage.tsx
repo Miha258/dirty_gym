@@ -10,7 +10,7 @@ import { MUSCLES, type Exercise, type Muscle } from '../../domain/types.ts'
 import { day, kg, loadLabel, num } from '../../ui/format.ts'
 import { Empty, Icon, Page, Segmented } from '../../ui/kit.tsx'
 import { rangeStart, RANGES, TrendChart, type Range } from '../../ui/TrendChart.tsx'
-import { useExercises } from '../shared.tsx'
+import { ProgressTabs, useExercises } from '../shared.tsx'
 
 type Metric = 'e1rm' | 'working' | 'tonnage' | 'maxReps' | 'relative'
 const metricName = (m: Metric, e: Exercise) =>
@@ -53,7 +53,7 @@ export function ProgressPage() {
   }, [data, ready, get])
 
   if (!data || !view) return null
-  if (!view.byRecent.length) return <Page title="Прогрес"><Empty title="Поки що порожньо">Після першого завершеного тренування тут з’являться графіки й поради. <Link className="text-ink underline underline-offset-4" to="/">До тренування</Link></Empty></Page>
+  if (!view.byRecent.length) return <Page title="Прогрес"><ProgressTabs value="lifts" /><Empty title="Поки що порожньо">Після першого завершеного тренування тут з’являться графіки й поради. <Link className="text-ink underline underline-offset-4" to="/">До тренування</Link></Empty></Page>
 
   const id = picked ?? view.byRecent[0]
   const ex = get(id)
@@ -75,6 +75,7 @@ export function ProgressPage() {
 
   return (
     <Page title="Прогрес">
+      <ProgressTabs value="lifts" />
       <div className="grid grid-cols-2 gap-3">
         <Tile label="Тренувань цього тижня" value={num(view.count)} sub={`минулого: ${view.prevCount}`} />
         <Tile label="Тоннаж цього тижня" value={kg(Math.round(view.tonnage))} sub={`минулого: ${kg(Math.round(view.prevTonnage))}`} />

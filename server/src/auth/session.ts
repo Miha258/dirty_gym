@@ -13,9 +13,11 @@ export const hashToken = (token: string) => createHash('sha256').update(token).d
 
 // __Host- не дозволяє піддомену підкласти свою cookie; браузери приймають цей префікс лише через HTTPS
 const cookieName = () => (config.secureCookies ? '__Host-sid' : 'sid')
+/** Коротка cookie для входу через Google: Lax, бо повертаємось із чужого сайту */
+export const oauthCookie = () => (config.secureCookies ? '__Host-oauth' : 'oauth')
 const cookieOptions = () => ({ httpOnly: true, secure: config.secureCookies, sameSite: 'strict' as const, path: '/' })
-const readCookie = (req: Request) =>
-  req.headers.cookie?.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${cookieName()}=`))?.slice(cookieName().length + 1)
+export const readCookie = (req: Request, name = cookieName()) =>
+  req.headers.cookie?.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1)
 
 @Injectable()
 export class Sessions {

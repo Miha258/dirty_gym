@@ -1,11 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { addExercise, allExercises, sessionsByExercise } from '../db/repo.ts'
 import { MUSCLES, type Exercise, type LoadType, type Muscle } from '../domain/types.ts'
 import { matchExercise } from '../voice/parser.ts'
 import { normalize } from '../voice/numbers-uk.ts'
 import { parseNum } from '../ui/format.ts'
 import { Icon, Segmented, Sheet } from '../ui/kit.tsx'
+
+/** «Тіло» живе всередині «Прогресу»: у нижньому меню місце лише для шести вкладок */
+export function ProgressTabs({ value }: { value: 'lifts' | 'body' }) {
+  const go = useNavigate()
+  return <Segmented label="Розділ прогресу" value={value} options={[['lifts', 'Силові'], ['body', 'Тіло']]} onChange={(v) => void go(v === 'body' ? '/body' : '/progress', { replace: true })} />
+}
+
+export function DirtTabs({ value }: { value: 'feed' | 'dumbbells' }) {
+  const go = useNavigate()
+  return <Segmented label="Розділ грязі" value={value} options={[['feed', 'Стрічка'], ['dumbbells', 'Гантелі']]} onChange={(v) => void go(`/${v}`, { replace: true })} />
+}
 
 export function useExercises() {
   const list = useLiveQuery(allExercises)

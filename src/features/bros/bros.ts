@@ -1,0 +1,75 @@
+import { useSyncExternalStore } from 'react'
+import type { LoadType } from '../../domain/types.ts'
+import { api, ApiError } from '../../sync/api.ts'
+import { attempt, syncNow } from '../../sync/service.ts'
+
+export interface Bro { id: string; name: string; gym_since: string | null }
+export interface Bros { me: { name: string | null; code: string; gym_since: string | null; posted_at: string | null }; bros: Bro[]; incoming: Bro[]; outgoing: Bro[] }
+export interface Lift { name: string; from: number; to: number }
+export interface MonthPost { month: string; weight_from: number | null; weight_to: number | null; workouts: number; lifts: Lift[]; created_at: string }
+export interface Person extends Bro { me: boolean; month: { workouts: number; tonnage: number; last_at: string | null }; lifts: { name: string; e1rm: number }[]; post: MonthPost | null }
+export interface Row { id: string; name: string; me: boolean; workouts: number; tonnage: number }
+export interface FeedExercise { name: string; load_type: LoadType; sets: number; weight: number; reps: number; record: { from: number; to: number } | null }
+interface FeedBase { key: string; at: string; user_id: string; name: string; me: boolean }
+export type FeedItem = FeedBase & (
+  | { kind: 'workout'; data: { name: string; minutes: number; sets: number; tonnage: number; exercises: FeedExercise[] } }
+  | { kind: 'month'; data: Omit<MonthPost, 'created_at'> })
+export interface Near { id: string; name: string; status: 'none' | 'sent' | 'incoming' | 'accepted' }
+
+let state: { data: Bros | null; offline: boolean } = { data: null, offline: false }
+const subs = new Set<() => void>()
+const set = (s: typeof state) => { state = s; subs.forEach((f) => f()) }
+export const useBros = () => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => state)
+
+let turn = 0
+export async function loadBros() {
+  // Повільна стара відповідь не має перекрити новішу
+  const mine = ++turn
+  try {
+    const data = await api<Bros>('GET', '/bros')
+    if (mine === turn) set({ data, offline: false })
+  } catch (e) {
+    if (mine !== turn) return
+    if (e instanceof ApiError && e.status === 401) void syncNow()
+    set({ ...state, offline: true })
+  }
+}
+/** Оновлює, поки додаток на екрані; сповіщення від service worker оновлює одразу */
+export function watchBros(open: (url: string) => void) {
+  void loadBros()
+  const tick = () => void (document.visibilityState === 'visible' && loadBros())
+  const message = (e: MessageEvent) => { if (e.data?.type === 'push') void loadBros(); if (e.data?.type === 'open') { open(e.data.url); void loadBros() } }
+  const timer = setInterval(tick, 15_000)
+  document.addEventListener('visibilitychange', tick)
+  navigator.serviceWorker?.addEventListener('message', message)
+  return () => {
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange', tick)
+    navigator.serviceWorker?.removeEventListener('message', message)
+    turn++
+    set({ data: null, offline: false })
+  }
+}
+
+const act = (fn: () => Promise<unknown>) => attempt(async () => { await fn(); await loadBros() })
+export const rename = (name: string) => act(() => api('PUT', '/bros/me', { name }))
+export const requestBro = (by: { code: string } | { nearby: string }) => act(() => api('POST', '/bros/requests', by))
+export const answer = (id: string, yes: boolean) => act(() => api('POST', `/bros/requests/${id}/${yes ? 'accept' : 'decline'}`, {}))
+export const removeBro = (id: string) => act(() => api('DELETE', `/bros/${id}`))
+export const setGym = (here: boolean) => act(() => api('PUT', '/bros/gym', { here }))
+export const postMonth = (p: Omit<MonthPost, 'month' | 'created_at'>) => act(() => api('PUT', '/bros/month', p))
+export const unpostMonth = () => act(() => api('DELETE', '/bros/month/latest'))
+export const invite = (code: string) => api<{ id: string; name: string; me: boolean }>('GET', `/bros/invite/${encodeURIComponent(code)}`)
+
+// Код із посилання переживає вхід, навіть через Google
+const PENDING = 'pendingBro'
+export const pendingBro = () => localStorage.getItem(PENDING)
+export const clearPendingBro = () => localStorage.removeItem(PENDING)
+/** Код у частині після #: її браузер не надсилає серверу, тож вона не потрапляє в журнали */
+export function takeBroFromLink() {
+  const code = /^#add=([\da-f]{12})$/i.exec(location.hash)?.[1]
+  if (!code) return
+  localStorage.setItem(PENDING, code)
+  history.replaceState(history.state, '', location.pathname)
+}
+export const broLink = (code: string) => `${location.origin}/bros#add=${code}`

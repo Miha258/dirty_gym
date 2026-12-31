@@ -66,4 +66,4 @@ export function takeCodeFromLink() {
   localStorage.setItem(PENDING, code)
   history.replaceState(history.state, '', location.pathname)
 }
-export const inviteLink = (code: string) => `${location.origin}/more/dumbbells#join=${code}`
+export const inviteLink = (code: string) => `${location.origin}/dumbbells#join=${code}`

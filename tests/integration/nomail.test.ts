@@ -12,7 +12,7 @@ describe.skipIf(!URL_)('сервер без пошти', () => {
 
   it('реєстрація одразу впускає і не створює листів', async () => {
     const email = uniqueEmail('nomail')
-    expect(await (await fetch(URL_ + '/api/auth/options')).json()).toEqual({ mail: false })
+    expect(await (await fetch(URL_ + '/api/auth/options')).json()).toMatchObject({ mail: false })
     const res = await post('/api/auth/register', { email: email.toUpperCase(), password: PASSWORD })
     expect(await res.json()).toMatchObject({ user: { email } })
     expect((await fetch(URL_ + '/api/auth/me', { headers: { cookie: sid(res) } })).status).toBe(200)

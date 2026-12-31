@@ -24,3 +24,8 @@ export function parseNum(s: string): number | null {
   const v = Number(s.trim().replace(',', '.'))
   return s.trim() && Number.isFinite(v) && v >= 0 ? v : null
 }
+/** «щойно», «5 хв тому», «3 год тому», далі дата */
+export function ago(iso: string, now = Date.now()): string {
+  const min = Math.floor((now - new Date(iso).getTime()) / 60_000)
+  return min < 1 ? 'щойно' : min < 60 ? `${min} хв тому` : min < 1440 ? `${Math.floor(min / 60)} год тому` : day(iso)
+}

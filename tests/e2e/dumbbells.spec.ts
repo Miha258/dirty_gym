@@ -14,8 +14,9 @@ test('гантелі: фото, оцінка, рейтинг, скасуванн
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   if (info.project.name === 'android') await page.setViewportSize({ width: 360, height: 640 })
-  await page.goto('/more')
+  await page.goto('/')
   await page.getByRole('link', { name: 'Грязь' }).click()
+  await page.getByRole('button', { name: 'Гантелі' }).click()
   await expect(page.getByText('Рейтинг порожній')).toBeVisible()
   await add(page, 'Фото з камери', 'public/icon-512.png', 'Хромована 10 кг', 6)
   await add(page, 'Фото з галереї', 'public/icon-192.png', 'Гумова шестигранна з потертою ручкою 22,5 кг', 9)

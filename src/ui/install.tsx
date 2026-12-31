@@ -18,9 +18,9 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); setEvent(e 
 addEventListener('appinstalled', () => { snooze(100 * 365 * 86_400_000); setEvent(null) })
 const useInstallEvent = () => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => event)
 
-const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+export const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 // iPad видає себе за Mac, але має сенсорний екран
-const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+export const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 const phone = ios || /Android/.test(navigator.userAgent)
 
 function InstallSheet({ onClose }: { onClose: () => void }) {

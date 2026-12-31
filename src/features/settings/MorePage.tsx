@@ -1,10 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { db, SYNC_TABLES } from '../../db/db.ts'
-import { exportData, importData, removeExercise, removeTemplate, saveTemplate, templates, wipeLocal } from '../../db/repo.ts'
+import { exportData, importData, removeExercise, removeTemplate, saveTemplate, templates } from '../../db/repo.ts'
 import { MUSCLES, type TemplateRow } from '../../domain/types.ts'
-import { deleteAccount, forgotPassword, mailEnabled, signIn, signOut, signOutOthers, signUp, syncNow, useSync } from '../../sync/service.ts'
+import { deleteAccount, hasPassword, signOut, signOutOthers, syncNow, useSync } from '../../sync/service.ts'
 import { isFallbackRemembered, resetFallback } from '../../voice/recognizer.ts'
 import { plural, time } from '../../ui/format.ts'
 import { InstallRow } from '../../ui/install.tsx'
@@ -27,7 +26,6 @@ export function MorePage() {
       <InstallRow className={nav} />
       <Link to="/more/templates" className={nav}>Шаблони тренувань</Link>
       <Link to="/more/exercises" className={nav}>Мої вправи</Link>
-      <Link to="/more/dumbbells" className={nav}>Грязь</Link>
       <Account />
       <section className="card space-y-3"><h2 className="h2">Вигляд</h2><Segmented label="Тема" value={theme} options={[['dark', 'Темна'], ['light', 'Світла']]} onChange={(t) => { applyTheme(t); setTheme(t) }} /></section>
       <section className="card space-y-2">
@@ -43,62 +41,38 @@ export function MorePage() {
 function Account() {
   const s = useSync()
   const toast = useToast()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [message, setMessage] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [mailOn, setMailOn] = useState<boolean | null>(null)
-  const form = s.server === 'ready' && !s.email
-  useEffect(() => { if (form) void mailEnabled().then(setMailOn) }, [form])
-  if (s.server === 'none') return <section className="card"><h2 className="h2">Синхронізація</h2><p className="text-muted">Сервер не підключено. Дані зберігаються лише на цьому пристрої, тому час від часу роби резервну копію.</p></section>
-  if (s.email) {
-    const status = { idle: s.lastSync ? `Синхронізовано о ${time(s.lastSync)}` : 'Очікує синхронізації', syncing: 'Синхронізую…', offline: 'Немає зв’язку. Зміни збережено на пристрої.', error: `Не вдалося синхронізувати: ${s.error}`, conflict: 'На пристрої дані іншого акаунта. Синхронізацію зупинено, щоб їх не змішати.' }[s.status]
-    const tell = (ok: string) => (e: string | null) => toast(e ? { text: e, tone: 'bad' } : { text: ok })
-    return (
-      <section className="card space-y-3"><h2 className="h2">Синхронізація</h2>
-        <div><p className="break-all">{s.email}</p><p role="status" className={s.status === 'error' || s.status === 'conflict' ? 'text-bad' : 'text-muted'}>{status}</p></div>
-        {s.status === 'conflict' && <button type="button" className="btn btn-bad w-full" onClick={async () => {
-          const unsent = (await Promise.all(SYNC_TABLES.map((t) => db.rows(t).where('dirty').equals(1).count()))).reduce((a, b) => a + b, 0) + (await db.dumbbells.count())
-          if (confirm(`Видалити дані попереднього акаунта з цього пристрою?${unsent ? ` Серед них ${unsent} змін, яких ще немає в хмарі: спершу зроби резервну копію.` : ''}`)) { await wipeLocal(); void syncNow() }
-        }}>Очистити пристрій і завантажити мій акаунт</button>}
-        <div className="flex gap-2"><button type="button" className="btn flex-1" disabled={s.status === 'syncing'} onClick={() => void syncNow()}>Синхронізувати</button><button type="button" className="btn flex-1" onClick={() => void signOut().then((e) => e && toast({ text: e, tone: 'bad' }))}>Вийти</button></div>
-        <details><summary className="flex min-h-11 cursor-pointer items-center text-muted underline underline-offset-4">Керувати акаунтом</summary>
-          <div className="space-y-2 pt-1">
-            <button type="button" className="btn w-full" onClick={() => void signOutOthers().then(tell('На інших пристроях виконано вихід'))}>Вийти на інших пристроях</button>
-            <button type="button" className="btn btn-bad w-full" onClick={() => setDeleting(true)}>Видалити акаунт</button>
-          </div></details>
-        {deleting && <DeleteSheet onClose={() => setDeleting(false)} />}
-      </section>
-    )
-  }
-  const run = async (fn: () => Promise<string | null>) => { setBusy(true); setMessage(null); try { setMessage(await fn()) } finally { setBusy(false) } }
-  const mail = email.trim()
+  const status = { idle: s.lastSync ? `Синхронізовано о ${time(s.lastSync)}` : 'Очікує синхронізації', syncing: 'Синхронізую…', offline: 'Немає зв’язку. Зміни збережено на пристрої.', error: `Не вдалося синхронізувати: ${s.error}`, conflict: '' }[s.status]
+  const tell = (ok: string) => (e: string | null) => toast(e ? { text: e, tone: 'bad' } : { text: ok })
   return (
-    <section className="card"><h2 className="h2">Синхронізація</h2><p className="mb-3 text-muted">{s.expired ? 'Сесія завершилась. Увійди знову: дані на пристрої збережено.' : 'Увійди, щоб мати ті самі дані на телефоні й комп’ютері.'}</p>
-      <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void run(() => signIn(mail, password)) }}>
-        <input className="field" type="email" autoComplete="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="field" type="password" autoComplete="current-password" placeholder="Пароль, від 8 символів" aria-label="Пароль" value={password} onChange={(e) => setPassword(e.target.value)} />
-        {message && <p role="alert" className="text-warn">{message}</p>}
-        <div className="flex gap-2"><button className="btn btn-main flex-1" disabled={busy || !mail || !password}>Увійти</button><button type="button" className="btn flex-1" disabled={busy || !mail || password.length < 8} onClick={() => void run(() => signUp(mail, password))}>Створити акаунт</button></div>
-        {mailOn === true && <button type="button" className="min-h-11 text-muted underline underline-offset-4 disabled:opacity-45" disabled={busy || !mail} onClick={() => void run(() => forgotPassword(mail))}>Забув пароль</button>}
-        {mailOn === false && <p className="text-[14px] text-muted">Збережи пароль: відновити його самостійно поки не можна.</p>}
-      </form>
+    <section className="card space-y-3"><h2 className="h2">Акаунт</h2>
+      <div><p className="break-all">{s.email}</p><p role="status" className={s.status === 'error' ? 'text-bad' : 'text-muted'}>{status}</p></div>
+      <div className="flex gap-2"><button type="button" className="btn flex-1" disabled={s.status === 'syncing'} onClick={() => void syncNow()}>Синхронізувати</button><button type="button" className="btn flex-1" onClick={() => void signOut().then((e) => e && toast({ text: e, tone: 'bad' }))}>Вийти</button></div>
+      <details><summary className="flex min-h-11 cursor-pointer items-center text-muted underline underline-offset-4">Керувати акаунтом</summary>
+        <div className="space-y-2 pt-1">
+          <button type="button" className="btn w-full" onClick={() => void signOutOthers().then(tell('На інших пристроях виконано вихід'))}>Вийти на інших пристроях</button>
+          <button type="button" className="btn btn-bad w-full" onClick={() => setDeleting(true)}>Видалити акаунт</button>
+        </div></details>
+      {deleting && <DeleteSheet onClose={() => setDeleting(false)} />}
     </section>
   )
 }
 
 function DeleteSheet({ onClose }: { onClose: () => void }) {
-  const [password, setPassword] = useState('')
+  const [byPassword, setByPassword] = useState<boolean | null>(null)
+  const [proof, setProof] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  useEffect(() => { void hasPassword().then(setByPassword, () => setError('Немає зв’язку із сервером')) }, [])
   return (
     <Sheet title="Видалити акаунт?" onClose={onClose}>
-      <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(await deleteAccount(password)); setBusy(false) }}>
-        <p className="text-muted">Дані на сервері буде видалено назавжди. Тренування на цьому пристрої залишаться.</p>
-        <input data-autofocus className="field" type="password" autoComplete="current-password" placeholder="Пароль" aria-label="Пароль для підтвердження" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(await deleteAccount(byPassword ? { password: proof } : { email: proof })); setBusy(false) }}>
+        <p className="text-muted">Дані на сервері, братву й фото буде видалено назавжди. Тренування на цьому пристрої залишаться й перейдуть у новий акаунт, якщо створиш його тут.</p>
+        {byPassword !== null && (byPassword
+          ? <input className="field" type="password" autoComplete="current-password" placeholder="Пароль" aria-label="Пароль для підтвердження" value={proof} onChange={(e) => setProof(e.target.value)} />
+          : <input className="field" type="email" autoComplete="off" placeholder="Впиши свій email" aria-label="Email для підтвердження" value={proof} onChange={(e) => setProof(e.target.value)} />)}
         {error && <p role="alert" className="text-bad">{error}</p>}
-        <button className="btn btn-bad w-full" disabled={busy || !password}>Видалити акаунт</button>
+        <button className="btn btn-bad w-full" disabled={busy || !proof}>Видалити акаунт</button>
       </form>
     </Sheet>
   )

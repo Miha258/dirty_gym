@@ -22,7 +22,7 @@ export class AuthController {
   /** Що показувати у формі входу */
   @Get('options')
   options() {
-    return { mail: config.mailEnabled }
+    return { mail: config.mailEnabled, google: config.google !== null, push: config.vapidPublicKey || null }
   }
 
   @Post('register')
@@ -54,8 +54,8 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(SessionGuard)
-  me(@CurrentUser() user: AuthUser) {
-    return { user: { id: user.id, email: user.email } }
+  async me(@CurrentUser() user: AuthUser) {
+    return { user: { id: user.id, email: user.email, password: await this.auth.hasPassword(user.id) } }
   }
 
   @Get('sessions')
