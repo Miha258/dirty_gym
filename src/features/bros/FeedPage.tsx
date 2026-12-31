@@ -4,25 +4,28 @@ import { api } from '../../sync/api.ts'
 import { attempt } from '../../sync/service.ts'
 import { ago } from '../../ui/format.ts'
 import { Empty, Icon, Page } from '../../ui/kit.tsx'
-import { photoUrl } from '../dirt/dirt.ts'
+import { type DatedPost, loadPosts, photoUrl } from '../dirt/dirt.ts'
 import { AddPost, Comments, PostSheet, summary } from '../dirt/parts.tsx'
-import { DirtTabs } from '../shared.tsx'
+import { Saved, Top } from '../dirt/Rating.tsx'
 import { type FeedItem, useBros } from './bros.ts'
 import { MonthSheet } from './MonthSheet.tsx'
 import { Avatar, monthName, PersonSheet, PostView } from './PersonSheet.tsx'
 
 const load = (before?: string) => api<{ items: FeedItem[]; next: string | null }>('GET', `/bros/feed?${new URLSearchParams({ photos: '1', ...(before && { before }) })}`)
 
-/** Грязнульки братви та підсумки місяців, від нових до старих. Тренування лишаються в «Історії». */
+/** Рейтинг і пости: грязнульки братви та підсумки місяців, від нових до старих. Тренування лишаються в «Історії». */
 export function FeedPage() {
   const { data } = useBros()
   const [feed, setFeed] = useState<{ items: FeedItem[]; next: string | null } | null>(null)
+  const [posts, setPosts] = useState<DatedPost[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [person, setPerson] = useState<string | null>(null)
   const [posting, setPosting] = useState(false)
-  const [openKey, setOpenKey] = useState<string | null>(null)
-  const open = feed?.items.find((i) => i.key === openKey)
+  const [openId, setOpenId] = useState<string | null>(null)
+  // У рейтингу до 300 фото, а в стрічці можна догортати й до старіших
+  const item = feed?.items.find((i) => i.kind === 'photo' && i.data.id === openId)
+  const open = posts.find((p) => p.id === openId) ?? (item?.kind === 'photo' ? { ...item.data, author: item.name, mine: item.me } : undefined)
   const turn = useRef(0)
   const shown = useRef(0)
   shown.current = feed?.items.length ?? 0
@@ -31,10 +34,11 @@ export function FeedPage() {
   const refresh = useCallback(async () => {
     const mine = ++turn.current
     setError(await attempt(async () => {
-      let f = await load()
+      const [first, top] = await Promise.all([load(), loadPosts()])
+      let f = first
       // Оновлюємо все, що вже догортали, щоб список не стрибнув угору
       while (f.next && f.items.length < shown.current) { const p = await load(f.next); f = { items: [...f.items, ...p.items], next: p.next } }
-      if (mine === turn.current) setFeed(f)
+      if (mine === turn.current) { setFeed(f); setPosts(top) }
     }))
   }, [])
   useEffect(() => { void refresh() }, [refresh, posted, bros])
@@ -51,17 +55,18 @@ export function FeedPage() {
   }
   return (
     <Page title="Грязь">
-      <DirtTabs value="feed" />
       <AddPost onPosted={refresh} />
       <button type="button" className="btn w-full" disabled={!data} onClick={() => setPosting(true)}><Icon name="share" size={20} />Поділитися місяцем</button>
-      {error && <p role="status" className="text-warn">{feed ? error : 'Стрічка недоступна: немає зв’язку із сервером.'}</p>}
-      {!feed ? !error && <p className="py-6 text-center text-muted">Завантажую…</p> : !feed.items.length ? <Empty title="Стрічка порожня">Сфоткай першу грязнульку: братва побачить її тут і оцінить.</Empty> : (
-        <ul aria-label="Стрічка" className="space-y-3">{feed.items.map((i) => <li key={i.key}><Card item={i} onPerson={() => setPerson(i.user_id)} onOpen={() => setOpenKey(i.key)} /></li>)}</ul>
+      {error && <p role="status" className="text-warn">{feed ? error : 'Немає зв’язку із сервером. Пости й рейтинг працюють лише з інтернетом.'}</p>}
+      <Saved onPosted={refresh} />
+      <Top posts={posts} onOpen={setOpenId} />
+      {!feed ? !error && <p className="py-6 text-center text-muted">Завантажую…</p> : !feed.items.length ? <Empty title="Постів ще немає">Сфоткай першу грязнульку: братва побачить її тут і оцінить.</Empty> : (
+        <ul aria-label="Пости" className="space-y-3">{feed.items.map((i) => <li key={i.key}><Card item={i} onPerson={() => setPerson(i.user_id)} onOpen={() => i.kind === 'photo' && setOpenId(i.data.id)} /></li>)}</ul>
       )}
       {feed?.next && <button type="button" className="btn w-full" disabled={busy} onClick={() => void more()}>Показати ще</button>}
       {bros === 0 && <p className="text-[14px] text-muted">Поки твої пости бачиш лише ти. <Link to="/bros" className="text-ink underline underline-offset-4">Додай братву</Link></p>}
       {posting && <MonthSheet onClose={() => setPosting(false)} />}
-      {open?.kind === 'photo' && <PostSheet post={{ ...open.data, author: open.name, mine: open.me }} onClose={() => setOpenKey(null)} onChange={refresh} />}
+      {open && <PostSheet key={open.id} post={open} onClose={() => setOpenId(null)} onChange={refresh} />}
       {person && <PersonSheet id={person} onClose={() => setPerson(null)} />}
     </Page>
   )

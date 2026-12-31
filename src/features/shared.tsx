@@ -14,11 +14,6 @@ export function ProgressTabs({ value }: { value: 'lifts' | 'body' }) {
   return <Segmented label="Розділ прогресу" value={value} options={[['lifts', 'Силові'], ['body', 'Тіло']]} onChange={(v) => void go(v === 'body' ? '/body' : '/progress', { replace: true })} />
 }
 
-export function DirtTabs({ value }: { value: 'feed' | 'dumbbells' }) {
-  const go = useNavigate()
-  return <Segmented label="Розділ грязі" value={value} options={[['feed', 'Стрічка'], ['dumbbells', 'Грязнульки']]} onChange={(v) => void go(`/${v}`, { replace: true })} />
-}
-
 export function useExercises() {
   const list = useLiveQuery(allExercises)
   return useMemo(() => {

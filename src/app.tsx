@@ -21,13 +21,12 @@ const HistoryPage = lazy(() => import('./features/history/HistoryPage.tsx').then
 const WorkoutPage = lazy(() => import('./features/history/HistoryPage.tsx').then((m) => ({ default: m.WorkoutPage })))
 const MorePage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.MorePage })))
 const TemplatesPage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.TemplatesPage })))
-const DirtPage = lazy(() => import('./features/dirt/DirtPage.tsx').then((m) => ({ default: m.DirtPage })))
 const FeedPage = lazy(() => import('./features/bros/FeedPage.tsx').then((m) => ({ default: m.FeedPage })))
 const BrosPage = lazy(() => import('./features/bros/BrosPage.tsx').then((m) => ({ default: m.BrosPage })))
 const ExercisesPage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.ExercisesPage })))
 
 const TABS: [string, string, IconName][] = [['/', 'Сьогодні', 'today'], ['/progress', 'Прогрес', 'progress'], ['/history', 'Історія', 'history'], ['/bros', 'Братва', 'people'], ['/feed', 'Грязь', 'feed'], ['/more', 'Ще', 'more']]
-const active = (tab: string, path: string) => (tab === '/' ? path === '/' : path.startsWith(tab) || (tab === '/progress' && path === '/body') || (tab === '/feed' && path === '/dumbbells'))
+const active = (tab: string, path: string) => (tab === '/' ? path === '/' : path.startsWith(tab) || (tab === '/progress' && path === '/body'))
 
 function App({ needRefresh, update }: { needRefresh: boolean; update: () => void }) {
   const { pathname } = useLocation()
@@ -56,7 +55,8 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
           <Route path="/more/templates" element={<TemplatesPage />} />
           <Route path="/more/exercises" element={<ExercisesPage />} />
           <Route path="/feed" element={<FeedPage />} />
-          <Route path="/dumbbells" element={<DirtPage />} />
+          {/* Колись рейтинг був окремим екраном */}
+          <Route path="/dumbbells" element={<Navigate to="/feed" replace />} />
           <Route path="/bros" element={<BrosPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -4,28 +4,25 @@ import { dumbbells, removeDumbbell } from '../../db/repo.ts'
 import { rank } from '../../domain/dumbbells.ts'
 import type { DumbbellRow } from '../../domain/types.ts'
 import { num } from '../../ui/format.ts'
-import { Empty, Page, Sheet, useToast } from '../../ui/kit.tsx'
-import { DirtTabs } from '../shared.tsx'
-import { addPost, type Post, photoUrl, usePosts } from './dirt.ts'
-import { AddPost, NOTE, Photo, PostSheet, votes } from './parts.tsx'
+import { Sheet, useToast } from '../../ui/kit.tsx'
+import { addPost, type DatedPost, type Post, photoUrl } from './dirt.ts'
+import { NOTE, Photo, votes } from './parts.tsx'
 
-/** Рейтинг грязнульок: твоїх і братви */
-export function DirtPage() {
-  const { posts, error, reload } = usePosts()
-  const [openId, setOpenId] = useState<string | null>(null)
-  const list = rank(posts ?? [])
-  const open = list.find((p) => p.id === openId)
+type Ranked = Post & { place: number | null }
+
+/** Три найкращі над постами; увесь рейтинг відкривається окремо. Поки оцінок немає, показувати нічого. */
+export function Top({ posts, onOpen }: { posts: DatedPost[]; onOpen: (id: string) => void }) {
+  const [all, setAll] = useState(false)
+  const list = rank(posts)
+  const best = list.filter((p) => p.place !== null).slice(0, 3)
+  if (!best.length) return null
   return (
-    <Page title="Грязь">
-      <DirtTabs value="dumbbells" />
-      <AddPost onPosted={reload} />
-      {error && <p role="status" className="text-warn">{error}</p>}
-      {!posts ? !error && <p className="py-6 text-center text-muted">Завантажую…</p>
-        : list.length ? <Ranking list={list} onOpen={setOpenId} />
-          : <Empty title="Рейтинг порожній">Сфоткай першу грязнульку, а братва її оцінить.</Empty>}
-      <Saved onPosted={reload} />
-      {open && <PostSheet post={open} onClose={() => setOpenId(null)} onChange={reload} />}
-    </Page>
+    <section className="card !pb-1" aria-label="Топ грязнульок">
+      <div className="flex items-center justify-between gap-3"><h2 className="h2">Топ грязнульок</h2>
+        {list.length > best.length && <button type="button" className="-my-2 min-h-11 text-accent-text" onClick={() => setAll(true)}>Весь рейтинг</button>}</div>
+      <Ranking list={best} onOpen={onOpen} />
+      {all && <Sheet title="Рейтинг грязнульок" onClose={() => setAll(false)}><Ranking list={list} onOpen={(id) => { setAll(false); onOpen(id) }} /></Sheet>}
+    </section>
   )
 }
 
@@ -35,8 +32,8 @@ const info = (p: Post) => [
   ...(!p.mine && p.my_score === null ? ['оціни'] : []),
 ].join(' · ')
 
-const Ranking = ({ list, onOpen }: { list: (Post & { place: number | null })[]; onOpen: (id: string) => void }) => (
-  <ol aria-label="Рейтинг" className="card !py-1">
+const Ranking = ({ list, onOpen }: { list: Ranked[]; onOpen: (id: string) => void }) => (
+  <ol aria-label="Рейтинг">
     {list.map((p) => (
       <li key={p.id} className="border-b border-line last:border-0">
         <button type="button" className="flex w-full items-center gap-3 py-3 text-left" onClick={() => onOpen(p.id)}>
@@ -51,7 +48,7 @@ const Ranking = ({ list, onOpen }: { list: (Post & { place: number | null })[]; 
 )
 
 /** Фото зі старих версій, де особистий рейтинг лежав лише на телефоні */
-function Saved({ onPosted }: { onPosted: () => Promise<void> }) {
+export function Saved({ onPosted }: { onPosted: () => Promise<void> }) {
   const rows = useLiveQuery(dumbbells)
   const toast = useToast()
   const [openId, setOpenId] = useState<string | null>(null)

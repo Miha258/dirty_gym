@@ -6,13 +6,7 @@ test('грязнульки без мережі: старі фото на міс�
   if (info.project.name === 'android') await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/app')
   await page.getByRole('link', { name: 'Грязь' }).click()
-  await page.getByRole('button', { name: 'Грязнульки' }).click()
-  await expect(page.getByText('Сервер тимчасово недоступний')).toBeVisible()
-  await page.context().setOffline(true)
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-  await expect(page.getByText('Рейтинг працює лише з інтернетом')).toBeVisible()
-  // Емуляція офлайну у WebKit блокує й blob:, тому далі «немає зв'язку» — це недоступний сервер
-  await page.context().setOffline(false)
+  await expect(page.getByText('Пости й рейтинг працюють лише з інтернетом')).toBeVisible()
   const saved = page.getByRole('region', { name: 'Лише на цьому телефоні' })
   await expect(saved).toHaveCount(0)
 

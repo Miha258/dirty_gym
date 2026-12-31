@@ -67,7 +67,7 @@ export function MonthSheet({ ask, onClose }: { ask?: string; onClose: () => void
           setBusy(false)
           if (e) return toast({ text: e, tone: 'bad' })
           void syncNow()
-          toast({ text: 'Братва бачить твій прогрес', action: { label: 'Стрічка', run: () => void navigate('/feed') } })
+          toast({ text: 'Братва бачить твій прогрес', action: { label: 'Глянути', run: () => void navigate('/feed') } })
           onClose()
         }}>Показати братві</button>
         {'share' in navigator && <button type="button" className="btn w-full" disabled={empty} onClick={() => void navigator.share({ text }).catch(() => {})}>Надіслати деінде</button>}
