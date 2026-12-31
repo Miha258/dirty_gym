@@ -17,6 +17,9 @@ export function applyTheme(t: Theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#071229' : '#edf3ff')
 }
 
+declare const __BUILD__: string
+const VERSION = new Date(__BUILD__).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
 export function MorePage() {
   const [theme, setTheme] = useState<Theme>(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
   const [fallback, setFallback] = useState(isFallbackRemembered)
@@ -34,6 +37,7 @@ export function MorePage() {
         {fallback && <><p>На цьому пристрої увімкнено диктовку через клавіатуру.</p><button type="button" className="btn w-full" onClick={() => { resetFallback(); setFallback(false) }}>Повернути кнопку мікрофона</button></>}
       </section>
       <Backup />
+      <p className="text-center text-[14px] text-muted">Версія {VERSION}</p>
     </Page>
   )
 }

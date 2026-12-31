@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 const api = { '/api': process.env.API_URL ?? 'http://localhost:3100' }
 
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
   server: { proxy: api },
   preview: { proxy: api },
   plugins: [
