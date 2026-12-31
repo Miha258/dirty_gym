@@ -56,7 +56,7 @@ test('старі адреси ведуть у додаток, встановле
   await page.goto('/more/templates')
   await expect(page).toHaveURL(/\/app\/more\/templates$/)
   await page.goto('/dumbbells#x=1')
-  await expect(page, 'рейтинг тепер на екрані «Грязь»').toHaveURL(/\/app\/feed$/)
+  await expect(page, 'рейтинг тепер на екрані «Грязнульки»').toHaveURL(/\/app\/feed$/)
   await page.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (q.includes('standalone') ? ({ matches: true } as MediaQueryList) : mm(q)) })
   await page.goto('/')
   await expect(page).toHaveURL(/\/app$/)

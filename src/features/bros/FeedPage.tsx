@@ -54,7 +54,7 @@ export function FeedPage() {
     setBusy(false)
   }
   return (
-    <Page title="Грязь">
+    <Page title="Грязнульки">
       <AddPost onPosted={refresh} />
       <button type="button" className="btn w-full" disabled={!data} onClick={() => setPosting(true)}><Icon name="share" size={20} />Поділитися місяцем</button>
       {error && <p role="status" className="text-warn">{feed ? error : 'Немає зв’язку із сервером. Пости й рейтинг працюють лише з інтернетом.'}</p>}

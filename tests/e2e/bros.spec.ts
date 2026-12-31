@@ -110,7 +110,7 @@ test('прогрес за місяць: бачу, що публікую, і мо
   expect((await user.call('GET', `/api/bros/people/${user.id}`)).post).toMatchObject({ weight_from: null, weight_to: null, lifts: [{ name: 'Жим лежачи', from: 60, to: 65 }] })
 })
 
-test('стрічка в «Грязі» і пропозиція поділитися наприкінці місяця', async ({ browser }, info) => {
+test('стрічка в «Грязнульках» і пропозиція поділитися наприкінці місяця', async ({ browser }, info) => {
   test.setTimeout(60_000)
   const shot = async (p: Page, name: string) => { await fits(p); await p.screenshot({ path: `test-results/shots/${info.project.name}-feed-${name}.png` }) }
   const [{ page: a, user: ua }, { page: b, user: ub }] = await Promise.all([phone(browser, 'Міша'), phone(browser, 'Петро')])
@@ -135,7 +135,7 @@ test('стрічка в «Грязі» і пропозиція поділити�
   await alert.getByRole('button', { name: 'Не зараз' }).click()
   await a.reload()
   await expect(a.getByRole('button', { name: 'Я в залі' })).toBeVisible()
-  await a.getByRole('link', { name: 'Грязь' }).click()
+  await a.getByRole('link', { name: 'Грязнульки' }).click()
   await expect(a.getByText('Постів ще немає'), 'тренування лише в історії').toBeVisible()
   await expect(alert, 'раз на місяць').toHaveCount(0)
   // Сповіщення відкриває вікно навіть після «Не зараз»
@@ -162,7 +162,7 @@ test('стрічка в «Грязі» і пропозиція поділити�
   await expect(own.getByRole('list', { name: 'Коментарі' })).toHaveText('Міша (автор) 10 Соус тече по лікоть')
 
   await b.goto('/app')
-  await b.getByRole('link', { name: 'Грязь' }).click()
+  await b.getByRole('link', { name: 'Грязнульки' }).click()
   const cards = b.getByRole('list', { name: 'Пости' }).getByRole('article')
   await expect(cards).toHaveCount(2)
   await expect(cards.nth(1)).toContainText(/Міша.*Підсумок:.*Жим лежачи/s)

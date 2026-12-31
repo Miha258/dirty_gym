@@ -5,7 +5,7 @@ test('грязнульки без мережі: старі фото на міс�
   page.on('pageerror', (e) => errors.push(e.message))
   if (info.project.name === 'android') await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/app')
-  await page.getByRole('link', { name: 'Грязь' }).click()
+  await page.getByRole('link', { name: 'Грязнульки' }).click()
   await expect(page.getByText('Пости й рейтинг працюють лише з інтернетом')).toBeVisible()
   const saved = page.getByRole('region', { name: 'Лише на цьому телефоні' })
   await expect(saved).toHaveCount(0)
