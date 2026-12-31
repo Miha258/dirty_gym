@@ -1,7 +1,7 @@
 import { saveFile } from '../../ui/file.ts'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { exportData, importData, removeExercise, removeTemplate, saveTemplate, templates } from '../../db/repo.ts'
 import { MUSCLES, type TemplateRow } from '../../domain/types.ts'
 import { deleteAccount, hasPassword, signOut, signOutOthers, syncNow, useSync } from '../../sync/service.ts'
@@ -9,6 +9,7 @@ import { isFallbackRemembered, resetFallback } from '../../voice/recognizer.ts'
 import { plural, time } from '../../ui/format.ts'
 import { InstallRow } from '../../ui/install.tsx'
 import { Empty, Icon, Page, Segmented, Sheet, useToast } from '../../ui/kit.tsx'
+import { setIntro } from '../../ui/tour.tsx'
 import { ExerciseForm, ExercisePicker, useExercises } from '../shared.tsx'
 
 type Theme = 'dark' | 'light'
@@ -22,6 +23,7 @@ declare const __BUILD__: string
 const VERSION = new Date(__BUILD__).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 export function MorePage() {
+  const navigate = useNavigate()
   const [theme, setTheme] = useState<Theme>(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
   const [fallback, setFallback] = useState(isFallbackRemembered)
   const nav = 'card flex min-h-14 items-center justify-between font-medium active:brightness-95'
@@ -38,6 +40,7 @@ export function MorePage() {
         {fallback && <><p>На цьому пристрої увімкнено диктовку через клавіатуру.</p><button type="button" className="btn w-full" onClick={() => { resetFallback(); setFallback(false) }}>Повернути кнопку мікрофона</button></>}
       </section>
       <Backup />
+      <button type="button" className={`${nav} w-full`} onClick={() => { setIntro('show'); void navigate('/') }}>Показати підказки ще раз</button>
       <p className="text-center text-[14px] text-muted">Версія {VERSION}</p>
     </Page>
   )

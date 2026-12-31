@@ -118,6 +118,10 @@ dialog[open]::backdrop { animation: fade-in 0.25s ease-out; }
 @keyframes ping { 70%, 100% { transform: scale(2.6); opacity: 0; } }
 .live-dot { position: relative; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--good); }
 .live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 1.8s ease-out infinite; }
+/* Підказки зі стрілками: темний екран малює тінь навколо підсвіченої кнопки */
+dialog.tour[open] { animation: fade-in 0.25s ease-out; }
+dialog.tour::backdrop { background: transparent; }
+.tour-hole { position: absolute; border-radius: 18px; box-shadow: 0 0 0 3px var(--accent-text), 0 0 0 200vmax rgb(0 0 0 / 0.72); transition: left 0.3s, top 0.3s, width 0.3s, height 0.3s; pointer-events: none; }
 /* Світлу карту OpenStreetMap підганяємо під темну тему */
 :root:not([data-theme='light']) .map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.88); }
 /* Відблиск на головній кнопці */

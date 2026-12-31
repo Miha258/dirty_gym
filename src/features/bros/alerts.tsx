@@ -82,7 +82,7 @@ export function LeaveGym({ workoutId }: { workoutId: string }) {
     const e = await setGym(false, minutes ?? undefined)
     if (e && here) toast({ text: `Братва ще бачить тебе в залі. ${e}`, tone: 'bad' })
   }
-  return <button type="button" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я вийшов із залу</button>
+  return <button type="button" data-tour="leave" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я вийшов із залу</button>
 }
 /** Жива крапка біля назви тренування: братва бачить, що ти в залі */
 export const GymDot = () => useBros().data?.me.gym_since ? <span role="img" aria-label="Ти в залі" className="live-dot mr-2.5 flex-none" /> : null

@@ -8,10 +8,12 @@ import { pendingBro, takeBroFromLink, useBros, watchBros } from './features/bros
 import { closeIdle } from './db/repo.ts'
 import { MonthAlert } from './features/bros/MonthSheet.tsx'
 import { refreshPush } from './features/bros/push.tsx'
+import { Intro } from './features/intro.tsx'
 import { TodayPage } from './features/today/TodayPage.tsx'
 import { startSync, useSync } from './sync/service.ts'
 import { InstallOffer } from './ui/install.tsx'
 import { Icon, ToastProvider, type IconName } from './ui/kit.tsx'
+import { useIntro } from './ui/tour.tsx'
 import { watchStrip } from './ui/strip.ts'
 import { useUpdate } from './ui/update.ts'
 
@@ -36,6 +38,8 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
   const navigate = useNavigate()
   const { lastSync, status } = useSync()
   useEffect(() => void closeIdle(lastSync !== null && Date.now() - lastSync < 60_000), [lastSync, status])
+  // Поки знайомимо з додатком, інші вікна чекають
+  const quiet = useIntro() !== 'done' && pathname === '/'
   const requests = useBros().data?.incoming.length ?? 0
   useEffect(() => {
     void refreshPush()
@@ -67,14 +71,13 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
       {needRefresh && pathname === '/more' && <button type="button" className="btn btn-main fixed inset-x-4 bottom-24 z-20 mx-auto max-w-md" onClick={update}>Оновити додаток</button>}
       {/* Щоб сторінка під час гортання не заїжджала під годинник */}
       <div aria-hidden className="fixed inset-x-0 top-0 z-10 h-[env(safe-area-inset-top)] bg-page" />
-      <AskName />
-      <RequestAlert />
-      <MonthAlert />
+      <Intro />
+      {!quiet && <><AskName /><RequestAlert /><MonthAlert /></>}
       <nav aria-label="Розділи" className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page">
         <div className="relative mx-auto flex h-[60px] max-w-lg">
           <span aria-hidden className="absolute top-0 left-0 flex w-1/6 justify-center transition-transform duration-400 ease-[var(--spring)]" style={{ transform: `translateX(${Math.max(0, TABS.findIndex(([to]) => active(to, pathname))) * 100}%)` }}><span className="h-[3px] w-8 rounded-b-full bg-accent-text" /></span>
           {TABS.map(([to, label, icon]) => (
-            <Link key={to} to={to} aria-current={active(to, pathname) ? 'page' : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted transition-colors min-[400px]:text-[12px] aria-[current=page]:text-ink">
+            <Link key={to} to={to} data-tour={to} aria-current={active(to, pathname) ? 'page' : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted transition-colors min-[400px]:text-[12px] aria-[current=page]:text-ink">
               <span className={`relative ${active(to, pathname) ? 'pop' : ''}`}><Icon name={icon} />{((to === '/more' && needRefresh) || (to === '/bros' && requests > 0)) && <span className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent" />}</span>{label}
             </Link>
           ))}

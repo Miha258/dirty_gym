@@ -366,3 +366,61 @@ test('service worker показує сповіщення, а заявку у в�
   await refreshed
   expect(await shown(), 'заявка не дублюється сповіщенням').toEqual(['Петро у залі'])
 })
+
+test('новачок: вітання, підказки зі стрілками, підказки першого тренування — і лише один раз', async ({ browser }, info) => {
+  test.setTimeout(60_000)
+  const origin = new URL(process.env.E2E_URL!).origin
+  const user = await quickUser()
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: 'install-later', value: '9999999999999' }] }] } })
+  const [key, value] = user.cookie.split('=')
+  await context.addCookies([{ name: key, value, url: origin }])
+  const page = await context.newPage()
+  page.setDefaultTimeout(10_000)
+  const shot = async (name: string) => { await page.waitForTimeout(700); await page.screenshot({ path: `test-results/shots/${info.project.name}-intro-${name}.png` }) }
+  await page.goto('/app')
+  const hello = page.getByRole('dialog', { name: 'Вітаємо в Dirty Gym' })
+  await expect(hello).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Як тебе називати?' }), 'спершу вітання').toHaveCount(0)
+  await shot('hello')
+  await hello.getByRole('button', { name: 'Погнали!' }).click()
+  const tour = page.getByRole('dialog', { name: 'Підказки' })
+  for (const [i, title] of ['Почни тут', 'Прогрес', 'Історія', 'Братва', 'Грязнульки', 'Ще'].entries()) {
+    await expect(tour.getByText(title, { exact: true })).toBeVisible()
+    await expect(tour.getByLabel(`Підказка ${i + 1} з 6`)).toBeVisible()
+    // Підсвічено саме ту кнопку, і вся підказка на екрані
+    if (i === 0 || i === 5) await shot(`${i + 1}`)
+    const box = (await tour.getByRole('status').boundingBox())!
+    const size = page.viewportSize()!
+    expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height, title).toBe(true)
+    await tour.getByRole('button', { name: i < 5 ? 'Далі' : 'Зрозуміло' }).click()
+  }
+  await expect(tour).toHaveCount(0)
+  const name = page.getByRole('dialog', { name: 'Як тебе називати?' })
+  await name.getByLabel('Ім’я').fill('Новачок')
+  await name.getByRole('button', { name: 'Зберегти' }).click()
+  await expect(name).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Почати тренування' }).click()
+  await page.getByRole('button', { name: 'Додати вправу' }).click()
+  await page.getByRole('button', { name: /^Жим лежачи/ }).first().click()
+  await expect(tour.getByText('Записуй підхід')).toBeVisible()
+  await shot('log')
+  await tour.getByRole('button', { name: 'Далі' }).click()
+  await expect(tour.getByText('Або просто скажи')).toBeVisible()
+  await tour.getByRole('button', { name: 'Зрозуміло' }).click()
+  await page.getByRole('textbox', { name: 'Вага, кг' }).fill('60')
+  await page.getByRole('button', { name: 'Записати підхід' }).click()
+  await expect(tour.getByText('Перший підхід є!')).toBeVisible()
+  await shot('leave')
+  await tour.getByRole('button', { name: 'Зрозуміло' }).click()
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Записані підходи' })).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Ще' }).click()
+  await page.getByRole('button', { name: 'Показати підказки ще раз' }).click()
+  await hello.getByRole('button', { name: 'Пропустити' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await context.close()
+})

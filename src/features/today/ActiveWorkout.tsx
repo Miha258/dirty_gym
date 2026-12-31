@@ -13,6 +13,7 @@ import { confetti } from '../../ui/confetti.ts'
 import { day, loadLabel, setLabel } from '../../ui/format.ts'
 import { Icon, Stepper, useToast, type IconName } from '../../ui/kit.tsx'
 import { setGym } from '../bros/bros.ts'
+import { type Step, Tip } from '../../ui/tour.tsx'
 import { GymDot, LeaveGym } from '../bros/alerts.tsx'
 import { ExercisePicker, useExercises } from '../shared.tsx'
 import { ConfirmSheet, PlanSheet, SetEditor, signOf, VoiceTextSheet, weightLabel } from './sheets.tsx'
@@ -36,6 +37,12 @@ const FAILURES: Record<VoiceFailure, string> = {
   silence: 'Нічого не почув. Спробуй ще раз.',
 }
 const currentKey = 'current-exercise'
+
+const LOG_TIPS: Step[] = [
+  { at: 'log', title: 'Записуй підхід', text: 'Постав вагу й повторення та натисни «Записати підхід». Далі вони вже будуть підставлені.' },
+  { at: 'mic', title: 'Або просто скажи', text: 'Натисни мікрофон і скажи: «80 на 10». Підхід запишеться сам.' },
+]
+const LEAVE_TIP: Step[] = [{ at: 'leave', title: 'Перший підхід є!', text: 'Коли закінчиш, натисни тут. Тренування збережеться, а братва дізнається, скільки ти тренувався.' }]
 
 export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
   const exercises = useExercises()
@@ -185,6 +192,9 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
         </div>
       </div>
 
+      <Tip id="log" when={!!current && !open && heard === null && !sets.length} steps={LOG_TIPS} />
+      <Tip id="leave" when={!open && heard === null && sets.length > 0} steps={LEAVE_TIP} />
+
       {open?.name === 'pick' && <ExercisePicker initialQuery={open.query} onClose={close} onPick={async (id) => { choose(await addWorkoutExercise(workout.id, id)); close() }} />}
       {open?.name === 'pickFor' && <ExercisePicker title="Яка це вправа?" onClose={close} onPick={(exerciseId) => setOpen({ name: 'confirm', text: open.text, action: { ...open.action, exerciseId, issues: [] } })} />}
       {open?.name === 'plan' && current && ex && plan && (
@@ -254,7 +264,7 @@ export function SetList({ sets, exercise, onEdit }: { sets: SetRow[]; exercise: 
 function MicButton({ heard, onMic, wide }: { heard: string | null; onMic: () => void; wide?: boolean }) {
   const on = heard !== null
   return (
-    <button type="button" onClick={onMic} aria-label={on ? 'Зупинити запис голосом' : 'Записати голосом'} aria-pressed={on}
+    <button type="button" data-tour="mic" onClick={onMic} aria-label={on ? 'Зупинити запис голосом' : 'Записати голосом'} aria-pressed={on}
       className={`btn !min-h-16 ${wide ? 'w-full' : '!w-20 flex-none'} ${on ? 'btn-main listening' : ''}`}><Icon name="mic" size={28} />{wide && (on ? heard || 'Слухаю…' : 'Записати голосом')}</button>
   )
 }
@@ -280,7 +290,7 @@ function Dock({ exercise, plan, rec, sets, heard, onMic, onLog }: { exercise: Ex
             <span className={`grid size-5 place-items-center rounded border-2 border-current`}>{warmup && <Icon name="check" size={16} />}</span>Розминковий</button>
         )}
       </div>
-      <div className="grid grid-cols-[1.25fr_1fr] gap-3">
+      <div data-tour="log" className="grid grid-cols-[1.25fr_1fr] gap-3">
         <Stepper label={weightLabel(exercise)} prefix={signOf(exercise)} value={weight} onChange={setWeight} step={plan.step} max={500} />
         <Stepper label="Повторення" value={reps} onChange={setReps} step={1} min={1} max={100} integer />
       </div>

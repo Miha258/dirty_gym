@@ -30,7 +30,7 @@ function Start() {
   const row = 'card flex w-full items-center justify-between gap-3 text-left active:brightness-95'
   return (
     <Page title={new Date().toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())} action={<img src="/icon.svg" alt="Dirty Gym" className="size-11 flex-none" />}>
-      <button type="button" className="btn btn-main sheen !min-h-16 w-full text-lg" onClick={() => start('Тренування', [])}>Почати тренування</button>
+      <button type="button" data-tour="start" className="btn btn-main sheen !min-h-16 w-full text-lg" onClick={() => start('Тренування', [])}>Почати тренування</button>
       <GymStatus />
       {tpl.length > 0 && <h2 className="h2 pt-3">За шаблоном</h2>}
       {tpl.map((t) => (
