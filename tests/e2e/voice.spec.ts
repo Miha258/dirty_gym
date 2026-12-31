@@ -22,7 +22,7 @@ test('фрази: запис, повтор, скасування, інша вп�
 
 test('голосом можна почати порожнє тренування', async ({ page }) => {
   await mockSpeech(page)
-  await page.goto('/')
+  await page.goto('/app')
   await page.getByRole('button', { name: 'Почати тренування' }).click()
   await say(page, 'жим лежачи 82 з половиною на 8')
   await expect(sets(page).first()).toContainText(/82,5\s×\s8/)

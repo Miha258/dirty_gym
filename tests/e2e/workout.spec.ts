@@ -63,7 +63,7 @@ test('перезавантаження посеред тренування ні�
 })
 
 test('шаблон: створити й почати за ним', async ({ page }) => {
-  await page.goto('/more/templates')
+  await page.goto('/app/more/templates')
   await page.getByRole('button', { name: 'Створити шаблон' }).click()
   await page.getByLabel('Назва шаблону').fill('День ніг')
   for (const n of ['Жим ногами', 'Згинання ніг']) {
@@ -88,7 +88,7 @@ test('налаштування вправи й нотатка впливають
 })
 
 test('вага тіла й заміри', async ({ page }) => {
-  await page.goto('/body')
+  await page.goto('/app/body')
   await page.getByRole('textbox', { name: /Вага сьогодні/ }).fill('81,4')
   await page.getByRole('button', { name: 'Записати вагу' }).click()
   await expect(page.getByRole('button', { name: 'Оновити вагу' })).toBeVisible()
@@ -99,14 +99,14 @@ test('вага тіла й заміри', async ({ page }) => {
 })
 
 test('зіпсована резервна копія відхиляється', async ({ page }) => {
-  await page.goto('/more')
+  await page.goto('/app/more')
   await page.getByLabel('Файл резервної копії').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') })
   await expect(page.getByText('Це не резервна копія щоденника')).toBeVisible()
 })
 
 test('офлайн: додаток відкривається і записує', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright не вміє service worker офлайн у WebKit')
-  await page.goto('/')
+  await page.goto('/app')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   await context.setOffline(true)

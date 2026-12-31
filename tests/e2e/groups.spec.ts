@@ -30,7 +30,7 @@ test('спільний рейтинг: створити, запросити, о�
   test.setTimeout(60_000)
   const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/shots/${info.project.name}-group-${name}.png` })
   const { page: a } = await phone(browser)
-  await a.goto('/more')
+  await a.goto('/app/more')
   await expect(a.getByText(/Синхронізовано о/)).toBeVisible()
   await a.getByRole('link', { name: 'Грязь' }).click()
   await a.getByRole('button', { name: 'Гантелі' }).click()
@@ -50,11 +50,11 @@ test('спільний рейтинг: створити, запросити, о�
 
   // Гість відкриває посилання без акаунта, входить і повертається: код не загубився
   const { page: b, signIn } = await phone(browser, false)
-  await b.goto(`/more/dumbbells#join=${code}`)
+  await b.goto(`/app/more/dumbbells#join=${code}`)
   await expect(b.getByRole('button', { name: 'Увійти', exact: true })).toBeVisible()
   expect(b.url()).not.toContain(code)
   await signIn()
-  await b.goto('/')
+  await b.goto('/app')
   await expect(b.getByLabel('Код групи')).toHaveValue(code)
   await b.getByLabel('Псевдонім').fill('капітан')
   await b.getByRole('button', { name: 'Вступити в групу' }).click()

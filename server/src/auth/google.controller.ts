@@ -34,7 +34,7 @@ export class GoogleController {
 
   @Get('callback')
   async finish(@Req() req: Request, @Res() res: Response, @Query('code') code: unknown, @Query('state') state: unknown) {
-    const back = (error?: string) => res.set('Cache-Control', 'no-store').redirect(302, error ? `/#login-error=${encodeURIComponent(error)}` : '/')
+    const back = (error?: string) => res.set('Cache-Control', 'no-store').redirect(302, error ? `/app#login-error=${encodeURIComponent(error)}` : '/app')
     const [expected, nonce, verifier] = (readCookie(req, oauthCookie()) ?? '').split('.')
     res.clearCookie(oauthCookie(), { httpOnly: true, secure: config.secureCookies, sameSite: 'lax', path: '/' })
     // Без коду = людина натиснула «Скасувати»

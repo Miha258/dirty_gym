@@ -21,7 +21,7 @@ export async function say(page: Page, ...phrases: string[]) {
   await page.evaluate((p) => (window as any).say(...p), phrases)
 }
 export async function startWith(page: Page, exercise: string) {
-  await page.goto('/')
+  await page.goto('/app')
   await page.getByRole('button', { name: 'Почати тренування' }).click()
   await page.getByRole('button', { name: 'Додати вправу' }).click()
   await page.getByLabel('Пошук вправи').fill(exercise)
@@ -48,7 +48,7 @@ export function backup(list: { ago: number; name?: string; ex: Record<string, S[
   return JSON.stringify({ app: 'gym-tracker', version: 1, data })
 }
 export async function restore(page: Page, json: string) {
-  await page.goto('/more')
+  await page.goto('/app/more')
   await page.getByLabel('Файл резервної копії').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(json) })
   await page.getByText(/^Відновлено/).waitFor()
 }

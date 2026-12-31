@@ -23,13 +23,13 @@ test('посилання → заявка → вікно в іншого → д�
   const shot = async (p: Page, name: string) => { await fits(p); await p.screenshot({ path: `test-results/shots/${info.project.name}-bros-${name}.png` }) }
   const [{ page: a, user: ua }, { page: b, user: ub }] = await Promise.all([phone(browser, 'Міша'), phone(browser, 'Петро')])
   if (info.project.name === 'android') await a.setViewportSize({ width: 360, height: 640 })
-  await a.goto('/')
+  await a.goto('/app')
   await a.getByRole('link', { name: 'Братва' }).click()
   await expect(a.getByText('Братви ще немає')).toBeVisible()
   await shot(a, 'empty')
   const code = (await ua.call('GET', '/api/bros')).me.code
 
-  await b.goto(`/bros#add=${code}`)
+  await b.goto(`/app/bros#add=${code}`)
   await expect(b.getByRole('dialog', { name: 'Додати Міша в братву?' })).toBeVisible()
   expect(b.url()).not.toContain(code)
   await b.getByRole('button', { name: 'Додати', exact: true }).click()
@@ -77,7 +77,7 @@ test('братва поруч: двоє з відкритим екраном б�
   // Android і iPhone тестуються паралельно, тому в різних містах
   const lat = (info.project.name === 'android' ? 48 : 46) + Math.random()
   const [{ page: a }, { page: b }] = await Promise.all([phone(browser, 'Аня', [lat, 24.03]), phone(browser, 'Богдан', [lat + 0.0005, 24.03])])
-  for (const p of [a, b]) { await p.goto('/bros'); await p.getByRole('button', { name: 'Братва поруч' }).click() }
+  for (const p of [a, b]) { await p.goto('/app/bros'); await p.getByRole('button', { name: 'Братва поруч' }).click() }
   await expect(a.getByRole('dialog').getByText('Богдан')).toBeVisible({ timeout: 15_000 })
   await a.screenshot({ path: `test-results/shots/${info.project.name}-bros-nearby.png` })
   await a.getByRole('dialog').getByRole('button', { name: 'Додати' }).click()
@@ -96,7 +96,7 @@ test('прогрес за місяць: бачу, що публікую, і мо
   await push('workout_exercises', [35, 2].map((d) => ({ ...base(`we${d}`), workout_id: `w${d}`, exercise_id: 'bench-press', position: 0 })))
   await push('sets', [[35, 60], [2, 65]].map(([d, w]) => ({ ...base(`s${d}`), workout_id: `w${d}`, workout_exercise_id: `we${d}`, exercise_id: 'bench-press', position: 0, weight: w, reps: 1, is_warmup: false, bodyweight: null, created_at: at(d) })))
   await push('body_weights', [[32, 58], [1, 59.5]].map(([d, w]) => ({ ...base(at(d).slice(0, 10)), weight: w })))
-  await page.goto('/more')
+  await page.goto('/app/more')
   await expect(page.getByText(/Синхронізовано о/)).toBeVisible()
   await page.getByRole('link', { name: 'Братва' }).click()
   await page.getByRole('button', { name: 'Мій прогрес за місяць' }).click()
@@ -127,7 +127,7 @@ test('стрічка в «Грязі» і пропозиція поділити�
   await push('sets', days.flatMap((h, d) => lifts.map(([id, w, r], i) => ({ ...base(`s${h}${i}`), workout_id: `w${h}`, workout_exercise_id: `e${h}${i}`, exercise_id: id, position: 0, weight: w + (i < 1 ? d * 5 : 0), reps: r, is_warmup: false, bodyweight: id === 'pull-up' ? 83.4 : null, created_at: at(h - 0.5) }))))
 
   await a.clock.setFixedTime(now)
-  await a.goto('/')
+  await a.goto('/app')
   const alert = a.getByRole('dialog', { name: 'Покажи братві свій місяць' })
   await expect(alert).toContainText(/Підсумок:.*Жим лежачи.*\+5,8/s, { timeout: 20_000 })
   await shot(a, 'alert')
@@ -138,12 +138,12 @@ test('стрічка в «Грязі» і пропозиція поділити�
   await expect(a.getByRole('list', { name: 'Стрічка' })).toContainText('Міша (ти)')
   await expect(alert, 'раз на місяць').toHaveCount(0)
   // Сповіщення відкриває вікно навіть після «Не зараз»
-  await a.goto('/feed?month=1')
+  await a.goto('/app/feed?month=1')
   await alert.getByRole('button', { name: 'Показати братві' }).click()
   await expect(alert).toHaveCount(0)
   await expect(a.getByRole('article', { name: 'Міша: підсумок місяця' })).toBeVisible()
 
-  await b.goto('/')
+  await b.goto('/app')
   await b.getByRole('link', { name: 'Грязь' }).click()
   const cards = b.getByRole('list', { name: 'Стрічка' }).getByRole('article')
   await expect(cards).toHaveCount(3)
@@ -182,7 +182,7 @@ test('вхід через Google з іншого сайту: cookie приход
     const friend = await quickUser()
     await friend.call('PUT', '/api/bros/me', { name: 'Друг' })
     const page = await (await browser.newContext()).newPage()
-    await page.goto(`/bros#add=${(await friend.call('GET', '/api/bros')).me.code}`)
+    await page.goto(`/app/bros#add=${(await friend.call('GET', '/api/bros')).me.code}`)
     await page.screenshot({ path: `test-results/shots/${test.info().project.name}-login.png` })
     await page.getByRole('link', { name: 'Увійти через Google' }).click()
     await expect(page.getByRole('dialog', { name: 'Додати Друг в братву?' })).toBeVisible()
@@ -203,7 +203,7 @@ test('service worker показує сповіщення, а заявку у в�
   const [{ page, user, context }, { user: other }] = await Promise.all([phone(browser, 'Міша'), phone(browser, 'Петро')])
   await bro(user, other)
   await context.grantPermissions(['notifications', 'geolocation'])
-  await page.goto('/bros')
+  await page.goto('/app/bros')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   const cdp = await context.newCDPSession(page)

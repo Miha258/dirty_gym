@@ -6,7 +6,7 @@ test.skip(!URL_, 'потрібен сервер без пошти: docker compos
 
 test('без пошти реєстрація одразу впускає, про листи не згадуємо', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('install-later', '9999999999999'))
-  await page.goto(`${URL_}/`)
+  await page.goto(`${URL_}/app`)
   await expect(page.getByRole('button', { name: 'Створити акаунт' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Забув пароль' })).toHaveCount(0)
   const email = uniqueEmail('ui-nomail')

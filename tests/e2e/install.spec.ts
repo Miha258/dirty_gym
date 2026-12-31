@@ -6,7 +6,7 @@ test.use({ storageState: { cookies: [], origins: [{ origin: 'http://localhost:41
 const sheet = (p: Page) => p.getByRole('dialog', { name: 'Встанови Dirty Gym' })
 
 test('пропонує встановлення при першому відкритті, потім не набридає', async ({ page }, info) => {
-  await page.goto('/')
+  await page.goto('/app')
   await expect(sheet(page)).toBeVisible()
   await expect(sheet(page)).toContainText(info.project.name === 'iphone' ? 'Поділитися' : /меню браузера|Відкривається з іконки/)
   await page.screenshot({ path: `test-results/shots/${info.project.name}-install.png` })
@@ -22,7 +22,7 @@ test('пропонує встановлення при першому відкр
 
 test('кнопка викликає системне вікно, після встановлення пропозиція зникає', async ({ page }, info) => {
   test.skip(info.project.name === 'iphone', 'Safari не має такої події')
-  await page.goto('/')
+  await page.goto('/app')
   await expect(sheet(page)).toBeVisible()
   await page.evaluate(() => {
     const e = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: async () => { (window as any).asked = true; dispatchEvent(new Event('appinstalled')) }, userChoice: Promise.resolve({ outcome: 'accepted' }) })
@@ -36,7 +36,7 @@ test('кнопка викликає системне вікно, після вс
 })
 
 test('посеред тренування не з’являється', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/app')
   await sheet(page).getByRole('button', { name: /Зрозуміло|Пізніше/ }).click()
   await startWith(page, 'Жим лежачи')
   await page.evaluate(() => localStorage.removeItem('install-later'))
@@ -48,7 +48,7 @@ test('посеред тренування не з’являється', async (
 
 test('у встановленому додатку немає ні пропозиції, ні рядка в «Ще»', async ({ page }) => {
   await page.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (q.includes('standalone') ? ({ matches: true } as MediaQueryList) : mm(q)) })
-  await page.goto('/')
+  await page.goto('/app')
   await expect(page.getByRole('button', { name: 'Почати тренування' })).toBeVisible()
   await page.waitForTimeout(500)
   await expect(sheet(page)).toHaveCount(0)

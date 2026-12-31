@@ -36,7 +36,7 @@ for (const theme of ['dark', 'light'] as const) {
     await shot('body')
     await page.getByRole('link', { name: 'Історія' }).click()
     await shot('history', false)
-    await page.locator('a[href^="/history/"]').nth(1).click()
+    await page.locator('a[href^="/app/history/"]').nth(1).click()
     await expect(page.getByText('Робочі підходи')).toBeVisible()
     await shot('workout')
     await page.getByRole('link', { name: 'Сьогодні' }).click()

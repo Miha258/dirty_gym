@@ -1,3 +1,4 @@
+import { BASE } from '../../base.ts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../sync/api.ts'
 import { attempt, syncNow } from '../../sync/service.ts'
@@ -66,4 +67,4 @@ export function takeCodeFromLink() {
   localStorage.setItem(PENDING, code)
   history.replaceState(history.state, '', location.pathname)
 }
-export const inviteLink = (code: string) => `${location.origin}/dumbbells#join=${code}`
+export const inviteLink = (code: string) => `${location.origin}${BASE}/dumbbells#join=${code}`

@@ -72,7 +72,7 @@ export class BrosController {
         `insert into friendships (low, high, requested_by, status) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid), $1, 'pending')
          on conflict (low, high) do update set requested_by = excluded.requested_by, status = 'pending', updated_at = now()`, [user.id, target])
       const name = await this.name(tx, user.id)
-      await notify(tx, [target], { kind: 'request', title: `${name} хоче в братву`, body: 'Прийняти чи відхилити?', url: '/bros', tag: `request:${user.id}`, from: user.id }, 3 * 86_400)
+      await notify(tx, [target], { kind: 'request', title: `${name} хоче в братву`, body: 'Прийняти чи відхилити?', url: '/app/bros', tag: `request:${user.id}`, from: user.id }, 3 * 86_400)
       return 'pending'
     })
     return { status }
@@ -120,7 +120,7 @@ export class BrosController {
       if (quiet) return
       const { rows: bros } = await tx.query<{ bro_id: string }>(`select bro_id from bros where user_id = $1 and status = 'accepted'`, [user.id])
       const name = await this.name(tx, user.id)
-      await notify(tx, bros.map((b) => b.bro_id), { kind: 'gym', title: `${name} у залі`, body: 'Тренування почалося. Підтягуйся!', url: '/bros', tag: `gym:${user.id}`, from: user.id }, 3600)
+      await notify(tx, bros.map((b) => b.bro_id), { kind: 'gym', title: `${name} у залі`, body: 'Тренування почалося. Підтягуйся!', url: '/app/bros', tag: `gym:${user.id}`, from: user.id }, 3600)
     })
   }
 
@@ -203,7 +203,7 @@ export class BrosController {
          returning xmax = 0 as fresh`, [user.id, from, to, Math.round(workouts), JSON.stringify(lifts)])
       if (!rows[0].fresh) return
       const { rows: bros } = await tx.query<{ bro_id: string }>(`select bro_id from bros where user_id = $1 and status = 'accepted'`, [user.id])
-      await notify(tx, bros.map((x) => x.bro_id), { kind: 'month', title: `${await this.name(tx, user.id)}: прогрес за місяць`, body: 'Глянь, що змінилося', url: '/feed', tag: `month:${user.id}`, from: user.id }, 86_400)
+      await notify(tx, bros.map((x) => x.bro_id), { kind: 'month', title: `${await this.name(tx, user.id)}: прогрес за місяць`, body: 'Глянь, що змінилося', url: '/app/feed', tag: `month:${user.id}`, from: user.id }, 86_400)
     })
   }
   @Delete('month/latest')
@@ -256,6 +256,6 @@ export class BrosController {
   private async accept(tx: Tx, userId: string, id: string) {
     await this.checkRoom(tx, userId)
     await tx.query(`update friendships set status = 'accepted', updated_at = now() where low = least($1::uuid, $2::uuid) and high = greatest($1::uuid, $2::uuid)`, [userId, id])
-    await notify(tx, [id], { kind: 'accepted', title: `${await this.name(tx, userId)} тепер у твоїй братві`, body: 'Дивіться прогрес одне одного в дашборді', url: `/bros?person=${userId}`, tag: `accepted:${userId}`, from: userId }, 86_400)
+    await notify(tx, [id], { kind: 'accepted', title: `${await this.name(tx, userId)} тепер у твоїй братві`, body: 'Дивіться прогрес одне одного в дашборді', url: `/app/bros?person=${userId}`, tag: `accepted:${userId}`, from: userId }, 86_400)
   }
 }

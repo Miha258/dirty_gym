@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { BASE } from '../../base.ts'
 import type { LoadType } from '../../domain/types.ts'
 import { api, ApiError } from '../../sync/api.ts'
 import { attempt, syncNow } from '../../sync/service.ts'
@@ -72,4 +73,4 @@ export function takeBroFromLink() {
   localStorage.setItem(PENDING, code)
   history.replaceState(history.state, '', location.pathname)
 }
-export const broLink = (code: string) => `${location.origin}/bros#add=${code}`
+export const broLink = (code: string) => `${location.origin}${BASE}/bros#add=${code}`

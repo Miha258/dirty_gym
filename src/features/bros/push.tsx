@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../sync/api.ts'
 import { serverOptions } from '../../sync/service.ts'
-import { installed, ios } from '../../ui/install.tsx'
+import { installed, ios } from '../../ui/install-state.ts'
 import { useToast } from '../../ui/kit.tsx'
 
 // Дозвіл браузера не зникає, коли людина вимикає сповіщення в додатку, тому вибір пам'ятаємо окремо

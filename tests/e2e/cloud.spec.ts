@@ -23,11 +23,11 @@ const named = async (page: import('@playwright/test').Page, name: string) => {
 test('без входу не видно жодного екрана', async ({ browser }) => {
   const p = await device(browser)
   for (const path of ['/', '/progress', '/body', '/history', '/bros', '/feed', '/dumbbells', '/more', '/more/templates']) {
-    await p.goto(path)
+    await p.goto(`/app${path}`)
     await expect(p.getByRole('button', { name: 'Увійти', exact: true })).toBeVisible()
     await expect(p.getByRole('navigation')).toHaveCount(0)
   }
-  await p.goto('/#login-error=' + encodeURIComponent('Вхід скасовано'))
+  await p.goto('/app#login-error=' + encodeURIComponent('Вхід скасовано'))
   await expect(p.getByRole('alert')).toHaveText('Вхід скасовано')
 })
 
@@ -36,7 +36,7 @@ test('реєстрація, два пристрої, вихід, чужий ак
   await owner.query('truncate rate_limits')
   const email = uniqueEmail('ui')
   const a = await device(browser)
-  await a.goto('/')
+  await a.goto('/app')
   await fill(a, email, 'Створити акаунт')
   await expect(a.getByRole('alert')).toContainText('Лист надіслано')
   const mail = await device(browser)
@@ -59,7 +59,7 @@ test('реєстрація, два пристрої, вихід, чужий ак
   await expect.poll(async () => (await owner.query('select 1 from sets s join users u on u.id = s.user_id where u.email = $1', [email])).rowCount).toBe(1)
 
   const b = await device(browser)
-  await b.goto('/')
+  await b.goto('/app')
   await fill(b, email, 'Увійти')
   await expect(b.getByRole('button', { name: /^Підхід 77,5/ })).toHaveCount(1)
   await b.getByRole('button', { name: 'Записати підхід' }).click()

@@ -25,10 +25,25 @@ self.addEventListener('notificationclick', (event) => {
       // Не вдалося (немає зв'язку або сесії) — відкриваємо додаток, заявка чекає там
       if (r?.ok) return (await windows()).forEach((c) => c.postMessage({ type: 'push', kind: m.kind }))
     }
-    const url = m.url ?? '/'
+    const url = m.url ?? '/app'
     const [open] = await windows()
     if (!open) return clients.openWindow(url)
     await open.focus().catch(() => {})
     open.postMessage({ type: 'open', url })
+  })())
+})
+
+// Одноразовий перехід: версії до появи /app чекали на кнопку «Оновити» й могли не оновитися ніколи.
+// Нічого не губиться: підходи вже в базі на пристрої.
+const ROUTES = 'routes-app'
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => { if (self.registration.active && !(await caches.has(ROUTES))) await self.skipWaiting() })())
+})
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    if (await caches.has(ROUTES)) return
+    await caches.open(ROUTES)
+    // Без await: навігація сама чекає, доки завершиться активація
+    for (const c of await clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {})
   })())
 })

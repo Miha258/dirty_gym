@@ -19,9 +19,11 @@ export default defineConfig({
         id: '/',
         name: 'Dirty Gym',
         short_name: 'Dirty Gym',
-        description: 'Швидкий запис підходів, прогресія та рекомендації робочої ваги',
+        description: 'Щоденник силових: підхід одним дотиком, порада з вагою, результати братви',
         lang: 'uk',
-        start_url: '/',
+        start_url: '/app',
+        // Повні картки в системному вікні встановлення на Android
+        screenshots: ['today', 'feed'].map((n) => ({ src: `landing/${n}.webp`, sizes: '780x1500', type: 'image/webp', form_factor: 'narrow' })),
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#071229',

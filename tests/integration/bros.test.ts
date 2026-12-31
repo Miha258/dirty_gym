@@ -167,7 +167,7 @@ describe.skipIf(!API)('братва', () => {
     expect((await a.call('GET', `${B}/people/${b.id}`)).post).toMatchObject({ weight_to: null, workouts: 9, lifts: post.lifts })
     await until(async () => inbox(d), (l) => l.length > 0)
     await sleep(1200)
-    expect(inbox(d), 'виправлення допису не дзвенить удруге').toMatchObject([{ kind: 'month', url: '/feed' }])
+    expect(inbox(d), 'виправлення допису не дзвенить удруге').toMatchObject([{ kind: 'month', url: '/app/feed' }])
     for (const bad of [{ ...post, weight_from: null }, { ...post, lifts: 'x' }, { ...post, lifts: [{ name: 'x', from: 0, to: 1e9 }] }, { ...post, weight_from: null, weight_to: null, lifts: [], workouts: 0 }]) expect(await status(b, 'PUT', `${B}/month`, bad)).toBe(400)
     await b.call('DELETE', `${B}/month/latest`)
     expect((await a.call('GET', `${B}/people/${b.id}`)).post).toBeNull()
@@ -261,7 +261,7 @@ describe.skipIf(!API)('братва', () => {
     it('перший вхід створює акаунт з іменем, другий відкриває той самий', async () => {
       const [email, sub] = [uniqueEmail('google'), randomBytes(8).toString('hex')]
       const first = await login({ sub, email, given_name: 'Міша' })
-      expect(first.to).toBe('/')
+      expect(first.to).toBe('/app')
       const { user } = await first.client.call('GET', '/api/auth/me')
       expect(user).toMatchObject({ email, password: false })
       expect((await first.client.call('GET', B)).me.name).toBe('Міша')
@@ -289,7 +289,7 @@ describe.skipIf(!API)('братва', () => {
       const ok = { sub: 's', email: uniqueEmail('google') }
       for (const [what, c, t] of [['state', ok, { state: 'x' }], ['без cookie', ok, { noCookie: true }], ['nonce', { ...ok, nonce: 'x' }, {}], ['aud', { ...ok, aud: 'other' }, {}], ['iss', { ...ok, iss: 'https://evil.example' }, {}], ['exp', { ...ok, exp: 1 }, {}], ['email', { ...ok, email_verified: false }, {}]] as const) {
         const r = await login(c, t)
-        expect([r.to.startsWith('/#login-error='), r.client.cookie], what).toEqual([true, ''])
+        expect([r.to.startsWith('/app#login-error='), r.client.cookie], what).toEqual([true, ''])
       }
     })
   })

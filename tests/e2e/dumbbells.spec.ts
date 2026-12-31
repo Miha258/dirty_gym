@@ -14,7 +14,7 @@ test('гантелі: фото, оцінка, рейтинг, скасуванн
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   if (info.project.name === 'android') await page.setViewportSize({ width: 360, height: 640 })
-  await page.goto('/')
+  await page.goto('/app')
   await page.getByRole('link', { name: 'Грязь' }).click()
   await page.getByRole('button', { name: 'Гантелі' }).click()
   await expect(page.getByText('Рейтинг порожній')).toBeVisible()
