@@ -156,6 +156,9 @@ test('рекорд святкуємо один раз і лише проти м�
   await page.getByRole('button', { name: /Записати підхід/i }).click()
   await expect(page.getByRole('list', { name: 'Записані підходи' }).getByRole('listitem')).toHaveCount(2)
   expect(await layers()).toBe(1)
+  // «Я вийшов із залу» закінчує тренування і без мережі
+  await page.getByRole('button', { name: 'Я вийшов із залу' }).click()
+  await expect(page).toHaveURL(/history\/.+/)
   // Конфеті прибирає за собою
   await expect(page.locator('body > [aria-hidden=true] > i')).toHaveCount(0)
 })

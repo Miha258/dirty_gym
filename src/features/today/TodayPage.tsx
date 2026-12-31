@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { activeWorkout, startWorkout, templates, workoutExercises, workouts } from '../../db/repo.ts'
 import { day } from '../../ui/format.ts'
 import { Icon, Page } from '../../ui/kit.tsx'
-import { GymCard } from '../bros/alerts.tsx'
+import { GymStatus, useEnterGym } from '../bros/alerts.tsx'
 import { useExercises } from '../shared.tsx'
 import { ActiveWorkout } from './ActiveWorkout.tsx'
 
@@ -17,20 +17,21 @@ export function TodayPage() {
 function Start() {
   const { get } = useExercises()
   const [busy, setBusy] = useState(false)
+  const enterGym = useEnterGym()
   const tpl = useLiveQuery(templates)
   const recent = useLiveQuery(async () => {
     const list = (await workouts()).slice(0, 4)
     return Promise.all(list.map(async (w) => ({ ...w, exerciseIds: (await workoutExercises(w.id)).map((e) => e.exercise_id) })))
   })
   // Подвійний дотик не має створити два тренування
-  const start = async (name: string, ids: string[]) => { if (!busy) { setBusy(true); await startWorkout(name, ids) } }
+  const start = async (name: string, ids: string[]) => { if (!busy) { setBusy(true); await startWorkout(name, ids); void enterGym() } }
   const names = (ids: string[]) => ids.map((id) => get(id).name).join(', ') || 'Без вправ'
   if (!tpl || !recent) return null
   const row = 'card flex w-full items-center justify-between gap-3 text-left active:brightness-95'
   return (
     <Page title={new Date().toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())} action={<img src="/icon.svg" alt="Dirty Gym" className="size-11 flex-none" />}>
       <button type="button" className="btn btn-main sheen !min-h-16 w-full text-lg" onClick={() => start('Тренування', [])}>Почати тренування</button>
-      <GymCard />
+      <GymStatus />
       {tpl.length > 0 && <h2 className="h2 pt-3">За шаблоном</h2>}
       {tpl.map((t) => (
         <button key={t.id} type="button" className={row} onClick={() => start(t.name, t.exercise_ids)}>

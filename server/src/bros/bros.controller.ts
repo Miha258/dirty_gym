@@ -9,6 +9,9 @@ import { notify } from '../push/send.js'
 
 const MAX_BROS = 200
 const GYM_HOURS = 4
+/** Коротші тренування — це проби й випадкові дотики, про них братві не дзвонимо */
+const MIN_MINUTES = 5
+const duration = (m: number) => [m >= 60 && `${Math.floor(m / 60)} год`, m % 60 > 0 && `${m % 60} хв`].filter(Boolean).join(' ')
 /** GPS у приміщенні помиляється на десятки метрів, а зал буває великий */
 const NEARBY_METERS = 300
 /** Додаток оновлює позицію кожні 5 секунд; хто закрив екран, зникає майже одразу */
@@ -105,9 +108,18 @@ export class BrosController {
   @Put('gym')
   @HttpCode(204)
   async gym(@CurrentUser() user: AuthUser, @Body() body: unknown) {
-    const { here } = v.object(body)
+    const { here, minutes } = v.object(body)
     if (typeof here !== 'boolean') v.bad('here: true або false')
-    if (!here) return void (await this.db.pool.query('update gym_presence set until = now() where user_id = $1 and until > now()', [user.id]))
+    if (!here) {
+      const spent = minutes === undefined ? 0 : Math.round(v.number(minutes, 'minutes', 0, 100_000))
+      return this.db.tx(async (tx) => {
+        // Лише хто справді був у залі: повторний запит нікого не потривожить
+        const left = (await tx.query('update gym_presence set until = now() where user_id = $1 and until > now()', [user.id])).rowCount
+        if (!left || spent < MIN_MINUTES || spent > 24 * 60) return
+        const { rows: bros } = await tx.query<{ bro_id: string }>(`select bro_id from bros where user_id = $1 and status = 'accepted'`, [user.id])
+        await notify(tx, bros.map((b) => b.bro_id), { kind: 'gym', title: `${await this.name(tx, user.id)}: тренування завершено`, body: `${duration(spent)} у залі`, url: '/app/bros', tag: `gym:${user.id}`, from: user.id }, 3600)
+      })
+    }
     await this.db.tx(async (tx) => {
       // Блокування користувача: два швидкі дотики не мають надіслати два сповіщення
       await tx.query('select 1 from users where id = $1 for no key update', [user.id])

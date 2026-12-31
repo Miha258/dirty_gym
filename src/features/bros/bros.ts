@@ -57,7 +57,10 @@ export const rename = (name: string) => act(() => api('PUT', '/bros/me', { name 
 export const requestBro = (by: { code: string } | { nearby: string }) => act(() => api('POST', '/bros/requests', by))
 export const answer = (id: string, yes: boolean) => act(() => api('POST', `/bros/requests/${id}/${yes ? 'accept' : 'decline'}`, {}))
 export const removeBro = (id: string) => act(() => api('DELETE', `/bros/${id}`))
-export const setGym = (here: boolean) => act(() => api('PUT', '/bros/gym', { here }))
+// По черзі: «почав» і одразу «скасував» мають дійти саме в такому порядку
+let gym: Promise<unknown> = Promise.resolve()
+/** minutes = скільки тривало тренування: про це дізнається братва */
+export const setGym = (here: boolean, minutes?: number) => { const p = gym.then(() => act(() => api('PUT', '/bros/gym', { here, minutes }))); gym = p; return p }
 export const postMonth = (p: Omit<MonthPost, 'month' | 'created_at'>) => act(() => api('PUT', '/bros/month', p))
 export const unpostMonth = () => act(() => api('DELETE', '/bros/month/latest'))
 export const invite = (code: string) => api<{ id: string; name: string; me: boolean }>('GET', `/bros/invite/${encodeURIComponent(code)}`)

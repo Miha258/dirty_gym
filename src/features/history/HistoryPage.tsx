@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { activeWorkout, countedWorkouts, removeWorkout, renameWorkout, reopenWorkout, saveTemplate, sessionsByExercise, workoutExercises, workouts, workoutSets } from '../../db/repo.ts'
+import { activeWorkout, countedWorkouts, removeWorkout, renameWorkout, reopenWorkout, saveTemplate, sessionsByExercise, workoutExercises, workoutMinutes, workouts, workoutSets } from '../../db/repo.ts'
 import { effectiveLoad, records, sessionStats } from '../../domain/stats.ts'
 import type { SetRow } from '../../domain/types.ts'
 import { day, kg, plural } from '../../ui/format.ts'
@@ -52,7 +52,7 @@ export function WorkoutPage() {
   const work = sets.filter((s) => !s.is_warmup)
   const tonnage = work.reduce((a, s) => a + (effectiveLoad(s, get(s.exercise_id).loadType) ?? 0) * s.reps, 0)
   const recs = ex.flatMap((e) => records((sessions.get(e.exercise_id) ?? []).map((s) => sessionStats(s, get(e.exercise_id).loadType))).filter((r) => r.workoutId === id).map((r) => ({ e, r })))
-  const minutes = w.finished_at ? Math.round((new Date(w.finished_at).getTime() - new Date(w.started_at).getTime()) / 60_000) : null
+  const minutes = workoutMinutes(w)
   return (
     <Page title={w.name} action={<Link to="/history" className="grid size-12 place-items-center text-muted" aria-label="До історії"><Icon name="close" /></Link>}>
       <p className="-mt-2 text-muted">{day(w.started_at, true)}{minutes === null ? ', ще триває' : `, ${minutes} хв`}</p>

@@ -5,7 +5,7 @@ import { Sheet, useToast } from '../../ui/kit.tsx'
 import { answer, type Bro, rename, setGym, useBros } from './bros.ts'
 import { confetti } from '../../ui/confetti.ts'
 import { PushCard } from './push.tsx'
-import { activeWorkout, closeWorkout } from '../../db/repo.ts'
+import { closeWorkout } from '../../db/repo.ts'
 
 /** Заявка з'являється поверх будь-якого екрана. Закрити хрестиком = вирішити пізніше у «Братві». */
 export function RequestAlert() {
@@ -56,42 +56,54 @@ export function AskName() {
 }
 
 const list = (b: Bro[]) => b.map((x) => x.name).join(', ')
-/** Вийшов із залу — тренування теж закінчено, окремої кнопки для цього немає */
-function useGym() {
+/** Почав тренування = прийшов у зал: братва отримує сповіщення. Запис підходів на сервер не чекає. */
+export function useEnterGym() {
+  const { data } = useBros()
+  const toast = useToast()
+  return async () => {
+    if (data?.me.gym_since) return
+    const e = await setGym(true)
+    if (e && data?.bros.length) toast({ text: `Братва не отримала сповіщення. ${e}`, tone: 'bad' })
+  }
+}
+/** Вийшов із залу = тренування закінчено. Працює й без мережі: тоді позначка зникне сама за кілька годин. */
+export function LeaveGym({ workoutId }: { workoutId: string }) {
   const { data } = useBros()
   const toast = useToast()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
+  const leave = async () => {
+    setBusy(true)
+    const here = data?.me.gym_since
+    const minutes = await closeWorkout(workoutId)
+    if (minutes !== null) { confetti(); toast({ text: 'Гарно попрацював!' }); void navigate(`/history/${workoutId}`) }
+    const e = await setGym(false, minutes ?? undefined)
+    if (e && here) toast({ text: `Братва ще бачить тебе в залі. ${e}`, tone: 'bad' })
+  }
+  return <button type="button" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я вийшов із залу</button>
+}
+/** Жива крапка біля назви тренування: братва бачить, що ти в залі */
+export const GymDot = () => useBros().data?.me.gym_since ? <span role="img" aria-label="Ти в залі" className="live-dot mr-2.5 flex-none" /> : null
+
+/** Під кнопкою «Почати тренування» */
+export function GymStatus() {
+  const { data } = useBros()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
   if (!data) return null
   const here = data.me.gym_since
-  const toggle = async () => {
-    setBusy(true)
-    const e = await setGym(!here)
-    setBusy(false)
-    toast(e ? { text: e, tone: 'bad' } : { text: here ? 'Гарно попрацював!' : data.bros.length ? 'Братва знає, що ти в залі' : 'Ти в залі. Додай братву, щоб вона про це дізналась' })
-    const w = here ? await activeWorkout() : null
-    if (w && (await closeWorkout(w.id))) { confetti(); void navigate(`/history/${w.id}`) }
-  }
-  return { data, here, busy, toggle }
-}
-/** На екрані тренування, у заголовку */
-export function GymButton() {
-  const gym = useGym()
-  return gym && <button type="button" className={`btn flex-none !min-h-11 ${gym.here ? '' : 'btn-main'}`} disabled={gym.busy} onClick={() => void gym.toggle()}>{gym.here ? 'Я вийшов із залу' : 'Я в залі!'}</button>
-}
-export function GymCard() {
-  const gym = useGym()
-  if (!gym) return null
-  const { data, here, busy, toggle } = gym
   const others = data.bros.filter((b) => b.gym_since)
+  const leave = async () => { setBusy(true); const e = await setGym(false); setBusy(false); if (e) toast({ text: e, tone: 'bad' }) }
   return (
     <>
-      <section className="card space-y-3" aria-label="Зал">
-        {here && <p className="rise"><span className="live-dot mr-2.5" /><span className="font-semibold">Ти в залі</span> <span className="text-muted">з {time(here)}</span></p>}
-        <button type="button" className="btn !min-h-14 w-full text-lg" disabled={busy} onClick={() => void toggle()}>{here ? 'Я вийшов із залу' : 'Я в залі!'}</button>
-        {!here && data.bros.length > 0 && <p className="text-center text-[14px] text-muted">Братва отримає сповіщення</p>}
-        {others.length > 0 && <p className="text-[14px] text-muted">Зараз у залі: <span className="text-ink">{list(others)}</span></p>}
-      </section>
+      {!here && data.bros.length > 0 && <p className="!mt-2 text-center text-[14px] text-muted">Братва отримає сповіщення, що ти в залі</p>}
+      {(here || others.length > 0) && (
+        <section className="card space-y-3" aria-label="Зал">
+          {/* Буває, коли тренування закрилось саме або його видалили */}
+          {here && <div className="flex items-center justify-between gap-3"><p><span className="live-dot mr-2.5" /><span className="font-semibold">Ти в залі</span> <span className="text-muted">з {time(here)}</span></p><button type="button" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я вийшов</button></div>}
+          {others.length > 0 && <p className="text-[14px] text-muted">Зараз у залі: <span className="text-ink">{list(others)}</span></p>}
+        </section>
+      )}
       {data.bros.length > 0 && <PushCard quiet />}
     </>
   )

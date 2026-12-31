@@ -14,8 +14,8 @@ import { ProgressTabs, useExercises } from '../shared.tsx'
 
 type Metric = 'e1rm' | 'working' | 'tonnage' | 'maxReps' | 'relative'
 const metricName = (m: Metric, e: Exercise) =>
-  ({ e1rm: '1ПМ (розрахунок)', working: e.loadType === 'bodyweight' ? 'Додаткова вага' : e.loadType === 'assisted' ? 'Підтримка' : 'Робоча вага', tonnage: 'Тоннаж', maxReps: 'Найбільше повторень', relative: '1ПМ / вага тіла' })[m]
-const RECORD = { weight: 'найбільша вага', e1rm: 'розрахунковий 1ПМ', reps: 'повторення' } as const
+  ({ e1rm: 'На один раз (розрахунок)', working: e.loadType === 'bodyweight' ? 'Додаткова вага' : e.loadType === 'assisted' ? 'Підтримка' : 'Робоча вага', tonnage: 'Тоннаж', maxReps: 'Найбільше повторень', relative: 'На один раз / вага тіла' })[m]
+const RECORD = { weight: 'найбільша вага', e1rm: 'розрахунок на один раз', reps: 'повторення' } as const
 export const recordLabel = (r: RecordEvent) => `${RECORD[r.kind]} ${r.kind === 'reps' ? num(r.value) : kg(Math.round(r.value * 10) / 10)}`
 
 export function ProgressPage() {
@@ -116,7 +116,7 @@ export function ProgressPage() {
       <section className="card">
         <h2 className="h2 mb-2">{metricName(metric, ex)}</h2>
         {points.length ? <TrendChart points={points} name={metricName(metric, ex)} unit={metric === 'maxReps' ? '' : metric === 'relative' ? '×' : 'кг'} digits={metric === 'relative' ? 2 : metric === 'tonnage' ? 0 : 1} />
-          : <p className="py-6 text-center text-muted">{metric === 'relative' || ex.loadType !== 'external' ? 'Немає даних. Перевір, чи записана вага тіла і чи є підходи до 15 повторень.' : metric === 'e1rm' ? '1ПМ рахується за підходами до 15 повторень. За цей період їх немає.' : 'За цей період немає тренувань із цією вправою.'}</p>}
+          : <p className="py-6 text-center text-muted">{metric === 'relative' || ex.loadType !== 'external' ? 'Немає даних. Перевір, чи записана вага тіла і чи є підходи до 15 повторень.' : metric === 'e1rm' ? 'Вагу на один раз рахуємо за підходами до 15 повторень. За цей період їх немає.' : 'За цей період немає тренувань із цією вправою.'}</p>}
       </section>
 
       <section className="card">

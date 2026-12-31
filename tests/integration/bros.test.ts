@@ -113,7 +113,18 @@ describe.skipIf(!API)('братва', () => {
     await a.call('PUT', `${B}/gym`, { here: true })
     await sleep(1500)
     expect(got, 'повторно не дзвенимо').toHaveLength(2)
-  })
+
+    // Закінчив: братва дізнається, скільки тривало тренування. Коротке й повторне — тиша.
+    await a.call('PUT', `${B}/gym`, { here: false, minutes: 72 })
+    await a.call('PUT', `${B}/gym`, { here: false, minutes: 72 })
+    await until(async () => got.length, (n) => n >= 4)
+    await a.call('PUT', `${B}/gym`, { here: true })
+    await a.call('PUT', `${B}/gym`, { here: false, minutes: 4 })
+    await sleep(1200)
+    expect([inbox(db).length, inbox(dc).length, inbox(dx).length]).toEqual([2, 2, 0])
+    expect(inbox(db)[1]).toMatchObject({ title: 'Міша: тренування завершено', body: '1 год 12 хв у залі' })
+    expect(await status(a, 'PUT', `${B}/gym`, { here: false, minutes: 'довго' })).toBe(400)
+  }, 15_000)
 
   it('вихід з акаунта й мертвий пристрій прибирають підписку; чужі адреси заборонені', async () => {
     const [a, b] = await Promise.all([person('Міша'), person('Петро')])

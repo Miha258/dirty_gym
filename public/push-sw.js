@@ -11,6 +11,8 @@ self.addEventListener('push', (event) => {
     if (m.kind === 'request' && !safari && open.some((c) => c.visibilityState === 'visible')) return
     await self.registration.showNotification(m.title ?? 'Dirty Gym', {
       body: m.body, tag: m.tag, icon: '/icon-192.png', data: m, lang: 'uk',
+      // «Завершено» заміняє «у залі», але має дзенькнути знову
+      renotify: m.kind === 'gym',
       actions: m.kind === 'request' ? [{ action: 'accept', title: 'Прийняти' }, { action: 'decline', title: 'Відхилити' }] : [],
     })
   })())

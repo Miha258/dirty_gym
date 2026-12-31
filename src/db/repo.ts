@@ -110,11 +110,12 @@ export async function finishWorkout(id: string) {
   const stale = last && Date.now() - new Date(last).getTime() > IDLE
   await save('workouts', id, { finished_at: stale ? last : new Date().toISOString() })
 }
-/** Порожнє тренування видаляємо. Повертає, чи лишилося воно в історії. */
-export async function closeWorkout(id: string): Promise<boolean> {
-  const kept = (await workoutSets(id)).length > 0
-  await (kept ? finishWorkout(id) : removeWorkout(id))
-  return kept
+export const workoutMinutes = (w: Pick<WorkoutRow, 'started_at' | 'finished_at'>) => w.finished_at ? Math.round((new Date(w.finished_at).getTime() - new Date(w.started_at).getTime()) / 60_000) : null
+/** Порожнє тренування видаляємо і повертаємо null, інакше повертаємо, скільки хвилин воно тривало. */
+export async function closeWorkout(id: string): Promise<number | null> {
+  if (!(await workoutSets(id)).length) { await removeWorkout(id); return null }
+  await finishWorkout(id)
+  return workoutMinutes((await db.workouts.get(id))!)
 }
 /**
  * Кнопки «Завершити» немає: за три години без змін тренування закривається саме.

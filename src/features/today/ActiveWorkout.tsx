@@ -12,7 +12,8 @@ import { parseBest, type VoiceAction, type VoiceContext } from '../../voice/pars
 import { confetti } from '../../ui/confetti.ts'
 import { day, loadLabel, setLabel } from '../../ui/format.ts'
 import { Icon, Stepper, useToast, type IconName } from '../../ui/kit.tsx'
-import { GymButton } from '../bros/alerts.tsx'
+import { setGym } from '../bros/bros.ts'
+import { GymDot, LeaveGym } from '../bros/alerts.tsx'
 import { ExercisePicker, useExercises } from '../shared.tsx'
 import { ConfirmSheet, PlanSheet, SetEditor, signOf, VoiceTextSheet, weightLabel } from './sheets.tsx'
 
@@ -143,8 +144,8 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
   return (
     <main className="pt-safe mx-auto max-w-lg pb-[calc(292px+var(--safe-bottom))]">
       <header className="flex min-h-12 items-center justify-between gap-3 px-4">
-        <h1 className="truncate text-[20px] font-bold">{workout.name}</h1>
-        <GymButton />
+        <div className="flex min-w-0 items-center"><GymDot /><h1 className="truncate text-[20px] font-bold">{workout.name}</h1></div>
+        {sets.length > 0 && <LeaveGym workoutId={workout.id} />}
       </header>
 
       <nav aria-label="Вправи тренування" className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-1">
@@ -163,7 +164,7 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
           </div>
           {settings.get(ex.id)?.note && <p className="rounded-xl bg-surface px-4 py-3">{settings.get(ex.id)!.note}</p>}
           <Advice rec={rec} exercise={ex} last={past.at(-1)} />
-          {ex.loadType !== 'external' && !hasBodyWeight && <p className="text-[14px] text-muted">Запиши вагу тіла на вкладці «Тіло», щоб рахувати тоннаж і 1ПМ для цієї вправи.</p>}
+          {ex.loadType !== 'external' && !hasBodyWeight && <p className="text-[14px] text-muted">Запиши вагу тіла на вкладці «Тіло», щоб рахувати тоннаж і вагу на один раз для цієї вправи.</p>}
           <SetList sets={today} exercise={ex} onEdit={(set) => setOpen({ name: 'edit', set })} />
         </section>
       ) : (
@@ -172,7 +173,7 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
       )}
 
       {/* Почав випадково: підходів ще немає, тож губити нічого */}
-      {!sets.length && <button type="button" className="mx-auto mt-2 block min-h-12 px-4 text-muted" onClick={() => void removeWorkout(workout.id)}>Скасувати тренування</button>}
+      {!sets.length && <button type="button" className="mx-auto mt-2 block min-h-12 px-4 text-muted" onClick={() => { void removeWorkout(workout.id); void setGym(false) }}>Скасувати тренування</button>}
 
       <div className="fixed inset-x-0 bottom-[calc(60px+var(--safe-bottom))] z-10 border-t border-line bg-page">
         <div className="mx-auto max-w-lg px-3 pt-2 pb-3">
