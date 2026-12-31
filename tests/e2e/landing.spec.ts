@@ -18,6 +18,7 @@ test('корінь сайту — лендінг, додаток відкрив�
     const alert = page.getByRole('dialog', { name: 'Встанови за 3 кроки' })
     await expect(alert.getByRole('listitem')).toHaveCount(3)
     await expect(alert).toContainText('Прогорни список униз')
+    await expect(alert).toContainText('Розгорни список стрілкою')
     await shot(page, 'alert')
     await alert.getByRole('button', { name: 'Не зараз' }).click()
     await expect(alert).toHaveCount(0)
