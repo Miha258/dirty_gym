@@ -15,11 +15,11 @@ test('корінь сайту — лендінг, додаток відкрив�
   await expect(page.getByRole('navigation')).toHaveCount(0)
   if (info.project.name === 'iphone') {
     // Системної пропозиції на iPhone не буває: вікно з кроками відкривається саме
-    const alert = page.getByRole('dialog', { name: 'Встанови Dirty Gym' })
+    const alert = page.getByRole('dialog', { name: 'Встанови за 3 кроки' })
     await expect(alert.getByRole('listitem')).toHaveCount(3)
     await expect(alert).toContainText('Прогорни список униз')
     await shot(page, 'alert')
-    await alert.getByRole('button', { name: 'Зрозуміло' }).click()
+    await alert.getByRole('button', { name: 'Не зараз' }).click()
     await expect(alert).toHaveCount(0)
   }
   await expect(page.getByRole('region', { name: 'Як встановити' })).toContainText(info.project.name === 'iphone' ? 'На початковий екран' : 'Відкрий меню браузера')
@@ -60,6 +60,21 @@ test('старі адреси ведуть у додаток, встановле
   await page.goto('/')
   await expect(page).toHaveURL(/\/app$/)
   await expect(page.getByRole('button', { name: 'Почати тренування' })).toBeVisible()
+})
+
+test('iPhone: кроки й стрілка залежать від версії Safari та браузера', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'iphone')
+  const ua = (tail: string) => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${tail}`
+  for (const [name, tail, step, arrow] of [['26', 'Version/26.1 Mobile/15E148 Safari/604.1', 'праворуч унизу екрана', 0.85], ['18', 'Version/18.6 Mobile/15E148 Safari/604.1', '«Поділитися» внизу екрана', 0.5], ['chrome', 'CriOS/143.0.0.0 Mobile/15E148 Safari/604.1', '«Поділитися» біля адреси', null]] as const) {
+    const page = await (await browser.newContext({ userAgent: ua(tail), viewport: { width: 393, height: 660 } })).newPage()
+    await page.goto('/')
+    const alert = page.getByRole('dialog', { name: 'Встанови за 3 кроки' })
+    await expect(alert.getByRole('listitem').first()).toContainText(step)
+    const box = arrow === null ? null : await alert.locator('.point-down').boundingBox()
+    if (box) expect(Math.abs((box.x + box.width / 2) / 393 - arrow!), `стрілка над кнопкою, Safari ${name}`).toBeLessThan(0.06)
+    else await expect(alert.locator('.point-down')).toHaveCount(0)
+    await shot(page, `alert-${name}`)
+  }
 })
 
 test('вбудований браузер: ведемо в справжній', async ({ browser }, info) => {

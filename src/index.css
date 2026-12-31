@@ -87,4 +87,6 @@
 .set-row { animation: set-in 0.9s ease-out; }
 @keyframes pulse-ring { to { box-shadow: 0 0 0 14px transparent; } }
 .listening { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); animation: pulse-ring 1.1s ease-out infinite; }
-@media (prefers-reduced-motion: reduce) { .set-row, .listening { animation: none; } }
+@keyframes point { 50% { transform: translateY(7px); } }
+.point-down { animation: point 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .set-row, .listening, .point-down { animation: none; } }

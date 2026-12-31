@@ -3,14 +3,14 @@ import { startWith } from './helpers.ts'
 
 // Решта тестів працює з відкладеною пропозицією, див. playwright.config.ts
 test.use({ storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'account', value: '{"id":"local","email":"local@example.com"}' }] }] } })
-const sheet = (p: Page) => p.getByRole('dialog', { name: 'Встанови Dirty Gym' })
+const sheet = (p: Page) => p.getByRole('dialog', { name: /^Встанови/ })
 
 test('пропонує встановлення при першому відкритті, потім не набридає', async ({ page }, info) => {
   await page.goto('/app')
   await expect(sheet(page)).toBeVisible()
   await expect(sheet(page)).toContainText(info.project.name === 'iphone' ? 'Поділитися' : /меню браузера|Відкривається з іконки/)
   await page.screenshot({ path: `test-results/shots/${info.project.name}-install.png` })
-  await sheet(page).getByRole('button', { name: /Зрозуміло|Пізніше/ }).click()
+  await sheet(page).getByRole('button', { name: /Зрозуміло|Пізніше|Не зараз/ }).click()
   await expect(sheet(page)).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Почати тренування' })).toBeVisible()
@@ -37,7 +37,7 @@ test('кнопка викликає системне вікно, після вс
 
 test('посеред тренування не з’являється', async ({ page }) => {
   await page.goto('/app')
-  await sheet(page).getByRole('button', { name: /Зрозуміло|Пізніше/ }).click()
+  await sheet(page).getByRole('button', { name: /Зрозуміло|Пізніше|Не зараз/ }).click()
   await startWith(page, 'Жим лежачи')
   await page.evaluate(() => localStorage.removeItem('install-later'))
   await page.reload()

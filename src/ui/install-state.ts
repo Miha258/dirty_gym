@@ -42,3 +42,7 @@ export const embedded = android ? /; wv\)|Instagram|FBA[NV]|Telegram/.test(ua) :
 export const chromeLink = () => `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`
 /** Chrome, Firefox та Edge на iPhone тримають «Поділитися» біля адреси */
 export const iosSafari = ios && !/CriOS|FxiOS|EdgiOS/.test(ua)
+/** З iOS 26 «Поділитися» сховано під «•••» праворуч унизу, раніше кнопка стояла внизу посередині. Номер iOS у рядку браузера заморожено, тому дивимось на версію Safari. */
+export const menuFirst = iosSafari && Number(/Version\/(\d+)/.exec(ua)?.[1]) >= 26
+/** Лише на iPhone панель Safari внизу, на iPad вона вгорі */
+export const barBelow = iosSafari && /iPhone/.test(ua)

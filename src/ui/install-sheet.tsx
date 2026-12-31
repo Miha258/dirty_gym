@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
-import { install, ios, iosSafari, useInstall } from './install-state.ts'
+import { barBelow, install, ios, menuFirst, useInstall } from './install-state.ts'
 import { Icon, Sheet, type IconName } from './kit.tsx'
 
 const Mark = ({ icon }: { icon: IconName }) => <span className="mx-0.5 inline-grid size-7 place-items-center rounded-lg bg-raised align-middle text-accent-text"><Icon name={icon} size={18} /></span>
 const STEPS: ReactNode[] = ios
   ? [
-      iosSafari
-        ? <>Натисни <Mark icon="more" /> біля адреси, а тоді <Mark icon="share" /> <b>«Поділитися»</b>. На старіших iPhone <Mark icon="share" /> одразу внизу екрана.</>
-        : <>Натисни <Mark icon="share" /> <b>«Поділитися»</b> біля адреси.</>,
+      menuFirst
+        ? <>Натисни <Mark icon="more" /> {barBelow ? 'праворуч унизу екрана' : 'біля адреси'}, а тоді <Mark icon="share" /> <b>«Поділитися»</b>.</>
+        : <>Натисни <Mark icon="share" /> <b>«Поділитися»</b> {barBelow ? 'внизу екрана' : 'біля адреси'}.</>,
       <>Прогорни список униз і вибери <Mark icon="homeAdd" /> <b>«На початковий екран»</b>.</>,
       <>Натисни <b>«Додати»</b>. Іконка DG з’явиться серед додатків.</>,
     ]
@@ -20,17 +20,23 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
   const state = useInstall()
   const ready = state !== null && state !== 'done'
   return (
-    <Sheet title="Встанови Dirty Gym" onClose={onClose}>
+    <Sheet title={ios ? 'Встанови за 3 кроки' : 'Встанови Dirty Gym'} onClose={onClose}>
       {/* Відкривається сама, тому фокус не на кнопці */}
       <div className="space-y-4 outline-none" tabIndex={-1} data-autofocus>
-        <div className="flex items-center gap-3"><img src="/icon-192.png" alt="" className="size-14 rounded-2xl" /><p className="text-muted">Відкривається з іконки на весь екран і працює в залі без інтернету.</p></div>
+        {!ios && <div className="flex items-center gap-3"><img src="/icon-192.png" alt="" className="size-14 rounded-2xl" /><p className="text-muted">Відкривається з іконки на весь екран і працює в залі без інтернету.</p></div>}
         {ready
           ? <button type="button" className="btn btn-main !min-h-14 w-full" onClick={() => void install().then(onClose)}>Встановити</button>
           : <>
               <Steps />
-<p className="text-[14px] text-muted">{ios ? <>На iPhone браузер не вміє пропонувати це сам. Немає пункту «На початковий екран»? Відкрий {location.host} у Safari: з Telegram та інших додатків його часто не видно.</> : <>Немає такого пункту? Відкрий {location.host} у Chrome.</>}</p>
+<p className="text-[14px] text-muted">{ios ? <>Кнопки «Завантажити» на iPhone не буває: іконку додають саме так. Немає пункту «На початковий екран»? Відкрий {location.host} у Safari, а не з Telegram.</> : <>Немає такого пункту? Відкрий {location.host} у Chrome.</>}</p>
             </>}
-        <button type="button" className="btn w-full" onClick={onClose}>{ready ? 'Пізніше' : 'Зрозуміло'}</button>
+        {ios && barBelow
+          ? <>
+              <button type="button" className="min-h-11 text-muted underline underline-offset-4" onClick={onClose}>Не зараз</button>
+              {/* Стрілка стоїть точно над кнопкою Safari */}
+              <p className={`flex font-bold text-accent-text ${menuFirst ? 'items-end justify-end gap-2 pr-[calc(15vw-36px)]' : 'flex-col items-center'}`}>Почни тут<span className="point-down"><Icon name="down" size={32} /></span></p>
+            </>
+          : <button type="button" className="btn w-full" onClick={onClose}>{ready ? 'Пізніше' : 'Зрозуміло'}</button>}
       </div>
     </Sheet>
   )
