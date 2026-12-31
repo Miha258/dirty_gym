@@ -133,6 +133,7 @@ export const signOut = () =>
     await api('POST', '/auth/logout', {})
     // Наступна людина на цьому пристрої не має отримувати чужих сповіщень
     localStorage.removeItem('push')
+    localStorage.removeItem('show-place')
     void navigator.serviceWorker?.getRegistration().then(async (r) => (await r?.pushManager?.getSubscription())?.unsubscribe()).catch(() => {})
     setAccount(null)
   })

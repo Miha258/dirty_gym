@@ -8,6 +8,7 @@ import { NameSheet, SHARED } from './alerts.tsx'
 import { answer, broLink, clearPendingBro, invite, type Near, pendingBro, requestBro, type Row, takeBroFromLink, useBros } from './bros.ts'
 import { MonthSheet } from './MonthSheet.tsx'
 import { Avatar, PersonSheet } from './PersonSheet.tsx'
+import { GEO, PlaceToggle } from './place.tsx'
 import { PushCard } from './push.tsx'
 
 export function BrosPage() {
@@ -50,10 +51,11 @@ export function BrosPage() {
                   <button type="button" className="btn btn-main !px-3" onClick={() => void run(() => answer(b.id, true), `${b.name} тепер у твоїй братві`)}>Прийняти</button></li>))}</ul></section>}
               {data.bros.length ? <section className="card !py-1" aria-label="Моя братва"><ul>{data.bros.map((b) => (
                 <li key={b.id} className="border-b border-line last:border-0"><button type="button" className="flex min-h-14 w-full items-center gap-3 text-left" onClick={() => show(b.id)}>
-                  <Avatar name={b.name} on={!!b.gym_since} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.name}</span>{b.gym_since && <span className="text-[14px] text-good">у залі з {time(b.gym_since)}</span>}</span><span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span></button></li>))}</ul></section>
+                  <Avatar name={b.name} on={!!b.gym_since} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.name}</span>{b.gym_since && <span className="text-[14px] text-good">у залі з {time(b.gym_since)}{b.place && ', є на карті'}</span>}</span><span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span></button></li>))}</ul></section>
                 : <Empty title="Братви ще немає">Натисни «Додати братву» й надішли другу посилання. Він відкриє його, і ти отримаєш заявку.</Empty>}
               {data.outgoing.length > 0 && <section className="card !pb-1" aria-label="Надіслані заявки"><h2 className="text-[14px] text-muted">Ще не прийняли твою заявку</h2><ul>{data.outgoing.map((b) => (
                 <li key={b.id} className="flex min-h-12 items-center gap-2 border-b border-line last:border-0"><span className="min-w-0 flex-1 truncate">{b.name}</span></li>))}</ul></section>}
+              <PlaceToggle />
               <PushCard />
             </>
           )}
@@ -83,7 +85,6 @@ function AddSheet({ code, onClose }: { code: string; onClose: () => void }) {
   )
 }
 
-const GEO: Record<number, string> = { 1: 'Немає доступу до геолокації. Дозволь її для цього сайту в налаштуваннях телефона.', 2: 'Не вдалося визначити місце. Спробуй ближче до вікна.', 3: 'Не вдалося визначити місце. Спробуй ще раз.' }
 function NearbySheet({ onClose }: { onClose: () => void }) {
   const toast = useToast()
   const [people, setPeople] = useState<Near[] | null>(null)

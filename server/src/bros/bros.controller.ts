@@ -33,8 +33,10 @@ export class BrosController {
     const [me, bros] = await Promise.all([
       this.db.pool.query(`select u.name, u.invite_code as code, p.since as gym_since, (select max(created_at) from month_posts where user_id = u.id) as posted_at from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [user.id]),
       this.db.pool.query<{ status: string; mine: boolean }>(
-        `select u.id, ${NAME} as name, b.status, b.requested_by = $1 as mine, case when b.status = 'accepted' then p.since end as gym_since
+        `select u.id, ${NAME} as name, b.status, b.requested_by = $1 as mine, case when b.status = 'accepted' then p.since end as gym_since,
+           case when b.status = 'accepted' and p.user_id is not null and g.user_id is not null then json_build_object('lat', g.lat, 'lon', g.lon) end as place
          from bros b join users u on u.id = b.bro_id left join gym_presence p on p.user_id = u.id and p.until > now()
+           left join gym_places g on g.user_id = u.id and g.expires_at > now()
          where b.user_id = $1 and (b.status <> 'declined' or b.requested_by = $1) order by p.since is null, lower(u.name), u.id`, [user.id]),
     ])
     const pick = (f: (b: { status: string; mine: boolean }) => boolean) => bros.rows.filter(f).map(({ status: _s, mine: _m, ...b }) => b)
@@ -113,6 +115,7 @@ export class BrosController {
     if (!here) {
       const spent = minutes === undefined ? 0 : Math.round(v.number(minutes, 'minutes', 0, 100_000))
       return this.db.tx(async (tx) => {
+        await tx.query('delete from gym_places where user_id = $1', [user.id])
         // Лише хто справді був у залі: повторний запит нікого не потривожить
         const left = (await tx.query('update gym_presence set until = now() where user_id = $1 and until > now()', [user.id])).rowCount
         if (!left || spent < MIN_MINUTES || spent > 24 * 60) return
@@ -133,8 +136,26 @@ export class BrosController {
       if (quiet) return
       const { rows: bros } = await tx.query<{ bro_id: string }>(`select bro_id from bros where user_id = $1 and status = 'accepted'`, [user.id])
       const name = await this.name(tx, user.id)
-      await notify(tx, bros.map((b) => b.bro_id), { kind: 'gym', title: `${name} у залі`, body: 'Тренування почалося. Підтягуйся!', url: '/app/bros', tag: `gym:${user.id}`, from: user.id }, 3600)
+      await notify(tx, bros.map((b) => b.bro_id), { kind: 'gym', title: `${name} у залі`, body: 'Тренування почалося. Підтягуйся!', url: `/app/bros?person=${user.id}`, tag: `gym:${user.id}`, from: user.id }, 3600)
     })
+  }
+
+  /** Точка на карті для братви. Живе не довше за позначку «в залі»; хто не в залі, того місця не зберігаємо. */
+  @Put('gym/place')
+  @HttpCode(204)
+  async place(@CurrentUser() user: AuthUser, @Body() body: unknown) {
+    const b = v.object(body)
+    // Чотири знаки після коми ≈ 10 м: щоб знайти зал, досить
+    const [lat, lon] = [v.number(b.lat, 'lat', -90, 90), v.number(b.lon, 'lon', -180, 180)].map((x) => Math.round(x * 1e4) / 1e4)
+    await this.db.pool.query(
+      `insert into gym_places (user_id, lat, lon, expires_at) select user_id, $2, $3, until from gym_presence where user_id = $1 and until > now()
+       on conflict (user_id) do update set lat = excluded.lat, lon = excluded.lon, expires_at = excluded.expires_at`, [user.id, lat, lon])
+  }
+
+  @Delete('gym/place')
+  @HttpCode(204)
+  async hidePlace(@CurrentUser() user: AuthUser) {
+    await this.db.pool.query('delete from gym_places where user_id = $1', [user.id])
   }
 
   /** Бачать одне одного лише ті, хто зараз тримає цей екран відкритим. Відстань і координати не віддаємо. */

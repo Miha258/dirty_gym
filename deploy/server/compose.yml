@@ -82,7 +82,7 @@ services:
         umask 077
         while :; do
           f=/backups/gym-$$(date -u +%Y%m%d-%H%M%S).dump
-          if pg_dump -Fc -f $$f.part && mv $$f.part $$f; then
+          if pg_dump -Fc --no-unlogged-table-data -f $$f.part && mv $$f.part $$f; then
             echo "Копія $$f"; find /backups -name 'gym-*.dump' -mtime +14 -delete; pause=86400
           else
             echo 'Копія не вдалася, повтор за 5 хвилин' >&2; rm -f $$f.part; pause=300

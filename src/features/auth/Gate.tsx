@@ -75,6 +75,8 @@ function Conflict() {
         if (!confirm(`Видалити дані попереднього акаунта з цього пристрою?${unsent ? ` Серед них ${unsent} змін, яких ще немає в хмарі.` : ''}`)) return
         setBusy(true)
         await wipeLocal()
+        // Згоду показувати своє місце ця людина має дати сама
+        localStorage.removeItem('show-place')
         await syncNow()
         setBusy(false)
       }}>Очистити пристрій і продовжити</button>

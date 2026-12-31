@@ -126,6 +126,27 @@ describe.skipIf(!API)('братва', () => {
     expect(await status(a, 'PUT', `${B}/gym`, { here: false, minutes: 'довго' })).toBe(400)
   }, 15_000)
 
+  it('місце на карті: лише братві, лише поки людина в залі', async () => {
+    const [a, b, x] = await Promise.all(['Міша', 'Петро', 'Чужий'].map(person))
+    await befriend(a, b)
+    await x.call('POST', `${B}/requests`, { code: (await a.call('GET', B)).me.code })
+    const kept = async () => (await owner.query('select 1 from gym_places where user_id = $1', [a.id])).rowCount
+    const seen = async () => (await b.call('GET', B)).bros[0].place
+    await a.call('PUT', `${B}/gym/place`, { lat: 50.123456, lon: 30.654321 })
+    expect(await kept(), 'поза залом не зберігаємо').toBe(0)
+    await a.call('PUT', `${B}/gym`, { here: true })
+    expect(await seen()).toBeNull()
+    await a.call('PUT', `${B}/gym/place`, { lat: 50.123456, lon: 30.654321 })
+    expect(await seen()).toEqual({ lat: 50.1235, lon: 30.6543 })
+    expect((await x.call('GET', B)).outgoing[0].place, 'заявка ще не дружба').toBeNull()
+    await a.call('DELETE', `${B}/gym/place`)
+    expect(await seen()).toBeNull()
+    await a.call('PUT', `${B}/gym/place`, { lat: 50, lon: 30 })
+    await a.call('PUT', `${B}/gym`, { here: false })
+    expect(await kept()).toBe(0)
+    for (const bad of [{ lat: 91, lon: 0 }, { lat: 'x', lon: 0 }, {}]) expect(await status(a, 'PUT', `${B}/gym/place`, bad)).toBe(400)
+  })
+
   it('вихід з акаунта й мертвий пристрій прибирають підписку; чужі адреси заборонені', async () => {
     const [a, b] = await Promise.all([person('Міша'), person('Петро')])
     await befriend(a, b)

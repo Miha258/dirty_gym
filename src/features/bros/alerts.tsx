@@ -1,9 +1,10 @@
-import { useNavigate } from 'react-router'
-import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Fragment, useState } from 'react'
 import { time } from '../../ui/format.ts'
 import { Sheet, useToast } from '../../ui/kit.tsx'
-import { answer, type Bro, rename, setGym, useBros } from './bros.ts'
+import { answer, rename, setGym, useBros } from './bros.ts'
 import { confetti } from '../../ui/confetti.ts'
+import { PlaceToggle, placeWanted, sendPlace } from './place.tsx'
 import { PushCard } from './push.tsx'
 import { closeWorkout } from '../../db/repo.ts'
 
@@ -32,7 +33,7 @@ export function RequestAlert() {
     </Sheet>
   )
 }
-export const SHARED = 'Братва бачить, коли ти в залі, скільки ти тренуєшся, твої найкращі силові та пости в «Грязнульках». Вагу тіла — лише якщо додаси її до підсумку місяця.'
+export const SHARED = 'Братва бачить, коли ти в залі, скільки ти тренуєшся, твої найкращі силові та пости в «Грязнульках». Вагу тіла — лише якщо додаси її до підсумку місяця, місце на карті — лише якщо ввімкнеш його.'
 
 export function NameSheet({ value = '', onClose }: { value?: string; onClose: () => void }) {
   const [name, setName] = useState(value)
@@ -55,7 +56,6 @@ export function AskName() {
   return data && !data.me.name && !later ? <NameSheet onClose={() => setLater(true)} /> : null
 }
 
-const list = (b: Bro[]) => b.map((x) => x.name).join(', ')
 /** Почав тренування = прийшов у зал: братва отримує сповіщення. Запис підходів на сервер не чекає. */
 export function useEnterGym() {
   const { data } = useBros()
@@ -63,7 +63,9 @@ export function useEnterGym() {
   return async () => {
     if (data?.me.gym_since) return
     const e = await setGym(true)
-    if (e && data?.bros.length) toast({ text: `Братва не отримала сповіщення. ${e}`, tone: 'bad' })
+    if (e) return void (data?.bros.length && toast({ text: `Братва не отримала сповіщення. ${e}`, tone: 'bad' }))
+    const lost = placeWanted() ? await sendPlace() : null
+    if (lost) toast({ text: `Братва не бачить тебе на карті. ${lost}`, tone: 'bad' })
   }
 }
 /** Вийшов із залу = тренування закінчено. Працює й без мережі: тоді позначка зникне сама за кілька годин. */
@@ -101,9 +103,10 @@ export function GymStatus() {
         <section className="card space-y-3" aria-label="Зал">
           {/* Буває, коли тренування закрилось саме або його видалили */}
           {here && <div className="flex items-center justify-between gap-3"><p><span className="live-dot mr-2.5" /><span className="font-semibold">Ти в залі</span> <span className="text-muted">з {time(here)}</span></p><button type="button" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я вийшов</button></div>}
-          {others.length > 0 && <p className="text-[14px] text-muted">Зараз у залі: <span className="text-ink">{list(others)}</span></p>}
+          {others.length > 0 && <p className="text-[14px] text-muted">Зараз у залі: {others.map((b, i) => <Fragment key={b.id}>{i > 0 && ', '}<Link to={`/bros?person=${b.id}`} className="inline-block py-1 text-ink underline underline-offset-4">{b.name}</Link></Fragment>)}</p>}
         </section>
       )}
+      <PlaceToggle />
       {data.bros.length > 0 && <PushCard quiet />}
     </>
   )

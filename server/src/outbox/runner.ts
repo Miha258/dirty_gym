@@ -50,6 +50,7 @@ export async function cleanup(db: Db) {
   await db.pool.query('delete from email_tokens where expires_at < now()')
   await db.pool.query(`delete from pending_registrations where created_at < now() - interval '2 days'`)
   await db.pool.query('delete from nearby where expires_at < now()')
+  await db.pool.query('delete from gym_places where expires_at < now()')
   await db.pool.query('delete from rate_limits where resets_at < now()')
 }
 export async function measure(db: Db) {

@@ -7,7 +7,7 @@ import { config } from './config.js'
 /** Заголовки безпеки для всіх відповідей. Сторінки з листів замінюють CSP своєю, ще суворішою. */
 export function securityHeaders(indexHtml: string) {
   const inline = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
-  const csp = ["default-src 'self'", ["script-src 'self'", ...inline].join(' '), "style-src 'self' 'unsafe-inline'", ["img-src 'self' data: blob:", ...(config.photosCdn ? [config.photosCdn.url.origin] : [])].join(' '), "media-src 'self' blob:", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ')
+  const csp = ["default-src 'self'", ["script-src 'self'", ...inline].join(' '), "style-src 'self' 'unsafe-inline'", ["img-src 'self' data: blob: https://tile.openstreetmap.org", ...(config.photosCdn ? [config.photosCdn.url.origin] : [])].join(' '), "media-src 'self' blob:", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ')
   return (_req: Request, res: Response, next: NextFunction) => {
     res.set({ 'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'microphone=(self), camera=(), geolocation=(self)', 'Cross-Origin-Opener-Policy': 'same-origin' })
     if (config.secureCookies) res.set('Strict-Transport-Security', 'max-age=31536000')

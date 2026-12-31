@@ -3,8 +3,9 @@ import { api } from '../../sync/api.ts'
 import { attempt } from '../../sync/service.ts'
 import { day, kg, num, time } from '../../ui/format.ts'
 import { Sheet, useToast } from '../../ui/kit.tsx'
-import { type Person, removeBro, unpostMonth } from './bros.ts'
+import { type Person, removeBro, unpostMonth, useBros } from './bros.ts'
 import { MonthCard } from './card.tsx'
+import { PlaceMap } from './place.tsx'
 
 
 export const Avatar = ({ name, on }: { name: string; on?: boolean }) => (
@@ -15,6 +16,8 @@ export function PersonSheet({ id, onClose }: { id: string; onClose: () => void }
   const toast = useToast()
   const [p, setP] = useState<Person | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Точка приходить на кілька секунд пізніше за сповіщення, тому беремо її з живих даних
+  const live = useBros().data?.bros.find((b) => b.id === id)
   useEffect(() => { void attempt(async () => setP(await api<Person>('GET', `/bros/people/${encodeURIComponent(id)}`))).then(setError) }, [id])
   const finish = async (fn: () => Promise<string | null>, done: string) => { const e = await fn(); toast(e ? { text: e, tone: 'bad' } : { text: done }); if (!e) onClose() }
   return (
@@ -22,6 +25,7 @@ export function PersonSheet({ id, onClose }: { id: string; onClose: () => void }
       {!p ? <p className={`py-6 text-center ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Завантажую…'}</p> : (
         <div className="space-y-4">
           <p className={p.gym_since ? 'text-good' : 'text-muted'}>{p.gym_since ? `Зараз у залі, з ${time(p.gym_since)}` : p.month.last_at ? `Останнє тренування: ${day(p.month.last_at)}` : 'За 30 днів тренувань немає'}</p>
+          {live?.gym_since && live.place && <PlaceMap place={live.place} name={live.name} />}
           <dl className="grid grid-cols-2 gap-3">{[['Тренувань за 30 днів', num(p.month.workouts)], ['Тоннаж за 30 днів', kg(p.month.tonnage)]].map(([k, v]) => <div key={k} className="rounded-xl bg-raised p-3"><dt className="text-[14px] text-muted">{k}</dt><dd className="mt-1 text-xl font-semibold">{v}</dd></div>)}</dl>
           <section><h3 className="h2">Силові на один раз за 90 днів</h3>
             {p.lifts.length ? <ul className="mt-1">{p.lifts.map((l) => <li key={l.name} className="flex min-h-11 items-center gap-3 border-t border-line first:border-0"><span className="min-w-0 flex-1">{l.name}</span><span className="font-bold tabular-nums">{kg(l.e1rm)}</span></li>)}</ul> : <p className="text-muted">Поки немає підходів із вагою.</p>}</section>

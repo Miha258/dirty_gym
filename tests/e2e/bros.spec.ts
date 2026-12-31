@@ -10,6 +10,8 @@ async function phone(browser: Browser, name: string, at: [number, number] = [50.
   const context = await browser.newContext({ geolocation: { latitude: at[0], longitude: at[1] }, permissions: ['geolocation'] })
   const [key, value] = user.cookie.split('=')
   await context.addCookies([{ name: key, value, url: process.env.E2E_URL! }])
+  // Справжню карту в тестах не навантажуємо
+  if (!process.env.REAL_MAP) await context.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="255" height="255" fill="#ddd"/></svg>' }))
   const page = await context.newPage()
   page.setDefaultTimeout(10_000)
   page.on('dialog', (d) => void d.accept())
@@ -53,6 +55,12 @@ test('посилання → заявка → вікно в іншого → д�
   // Одна кнопка: почав тренування — братва отримала сповіщення
   await expect(b.getByRole('button', { name: 'Я в залі!' })).toHaveCount(0)
   await expect(b.getByText('Братва отримає сповіщення, що ти в залі')).toBeVisible({ timeout: 20_000 })
+  // Місце показуємо, лише якщо людина сама ввімкнула
+  const share = b.getByRole('switch', { name: /Показувати моє місце/ })
+  await expect(share).toHaveAttribute('aria-checked', 'false')
+  await share.click()
+  await expect(share).toHaveAttribute('aria-checked', 'true')
+  await expect(share).toBeEnabled()
   await shot(b, 'gym')
   await b.getByRole('button', { name: 'Почати тренування' }).click()
   await expect(b.getByRole('img', { name: 'Ти в залі' })).toBeVisible()
@@ -60,7 +68,7 @@ test('посилання → заявка → вікно в іншого → д�
   await a.getByRole('link', { name: 'Сьогодні' }).click()
   await expect(a.getByText('Зараз у залі: Петро')).toBeVisible({ timeout: 20_000 })
   await a.getByRole('link', { name: 'Братва' }).click()
-  await expect(a.getByRole('region', { name: 'Моя братва' })).toContainText(/Петро.*у залі з/)
+  await expect(a.getByRole('region', { name: 'Моя братва' })).toContainText(/Петро.*у залі з.*є на карті/, { timeout: 20_000 })
   await shot(a, 'list')
   await a.getByRole('button', { name: 'Дашборд' }).click()
   await expect(a.getByRole('list', { name: 'Статистика братви' }).getByRole('listitem')).toHaveText([/^1Петро2/, /^2Міша \(ти\)0/])
@@ -69,6 +77,11 @@ test('посилання → заявка → вікно в іншого → д�
   const card = a.getByRole('dialog', { name: 'Петро' })
   await expect(card).toContainText(/Зараз у залі.*Присідання.*163,3.*Жим лежачи.*116,7/s)
   await expect(card.getByRole('img', { name: /Петро: підсумок за 30 днів.*Вага тіла/ })).toBeVisible()
+  const map = card.getByRole('img', { name: 'Карта: тут тренується Петро' })
+  await expect(map).toBeVisible()
+  // Плитки справді завантажились: їх пускає CSP
+  await expect.poll(() => map.locator('img').evaluateAll((all) => all.length > 3 && all.every((i) => (i as HTMLImageElement).naturalWidth > 0)), { timeout: 15_000 }).toBe(true)
+  await expect(card.getByRole('link', { name: 'Прокласти маршрут' })).toHaveAttribute('href', /50\.4501,30\.5234$/)
   await shot(a, 'person')
   await card.getByRole('button', { name: 'Прибрати з братви' }).click()
   await expect(card).toHaveCount(0)

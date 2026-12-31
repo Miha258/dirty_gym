@@ -118,6 +118,8 @@ dialog[open]::backdrop { animation: fade-in 0.25s ease-out; }
 @keyframes ping { 70%, 100% { transform: scale(2.6); opacity: 0; } }
 .live-dot { position: relative; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--good); }
 .live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 1.8s ease-out infinite; }
+/* Світлу карту OpenStreetMap підганяємо під темну тему */
+:root:not([data-theme='light']) .map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.88); }
 /* Відблиск на головній кнопці */
 @keyframes sheen { 0%, 60% { transform: translateX(-120%) skewX(-18deg); } 90%, 100% { transform: translateX(320%) skewX(-18deg); } }
 .sheen { position: relative; overflow: hidden; }
