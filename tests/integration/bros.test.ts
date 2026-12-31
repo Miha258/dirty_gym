@@ -1,5 +1,6 @@
 import { createDecipheriv, createECDH, createHash, createHmac, randomBytes, randomUUID, type ECDH } from 'node:crypto'
-import { createServer, type Server } from 'node:http'
+import { readFileSync } from 'node:fs'
+import { createServer, request, type Server } from 'node:http'
 import { AwsClient } from 'aws4fetch'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { API, asApi, Client, owner, PASSWORD, quickUser, sleep, uniqueEmail, until } from './helpers.ts'
@@ -232,6 +233,66 @@ describe.skipIf(!API)('братва', () => {
     expect(await rate(a, 9, 'сам собі')).toBe(403)
     expect(await rate(x, 9, 'чужий')).toBe(404)
     expect((await c.call('GET', '/api/account/export')).account.dirt_scores).toEqual([{ post: 'Тако', score: 7, comment: '<b>Норм</b>' }])
+  })
+
+  it('грязнульки: відео вантажиться потоком, грає частинами, бачить лише братва, зникає разом із постом', async () => {
+    const [a, b, x] = await Promise.all(['Міша', 'Петро', 'Чужий'].map(person))
+    await befriend(a, b)
+    const clip = readFileSync('tests/fixtures/clip.mov')
+    const upload = (u: Client, body: Buffer) => fetch(`${API}${D}/videos`, { method: 'POST', headers: { cookie: u.cookie, 'content-type': 'video/mp4' }, body: new Uint8Array(body) })
+    const { key } = await (await upload(a, clip)).json() as { key: string }
+    const add = (u: Client, video: unknown, id: string = randomUUID()) => u.raw('POST', D, { id, name: 'Рух', photo: JPEG, video })
+    const id = randomUUID()
+    expect((await add(a, key, id)).status).toBe(200)
+    expect((await add(a, key, id)).status, 'повтор').toBe(200)
+    expect((await add(b, key)).status, 'те саме відео вдруге').toBe(409)
+    for (const bad of ['x', 5, `${randomUUID()}.mp4`, `../${key}`, key.replace('mp4', 'jpg')]) expect((await add(a, bad)).status, String(bad)).toBe(400)
+    expect((await b.call('GET', D)).posts).toMatchObject([{ id, video: true }])
+    expect((await b.call('GET', `${B}/feed?photos=1`)).items[0].data).toMatchObject({ id, video: true })
+    const plain = await post(a, 'Фото')
+    expect((await a.call('GET', D)).posts.find((p: any) => p.id === plain).video).toBe(false)
+    expect(await status(a, 'GET', `${D}/${plain}/video`)).toBe(404)
+
+    const watch = (u: Client, range?: string) => u.raw('GET', `${D}/${id}/video`, undefined, range ? { range } : {})
+    const all = await watch(b)
+    expect([all.status, all.headers.get('content-type'), all.headers.get('accept-ranges'), all.headers.get('content-length')]).toEqual([200, 'video/mp4', 'bytes', String(clip.length)])
+    expect(Buffer.from(await all.arrayBuffer()).equals(clip)).toBe(true)
+    const part = await watch(b, 'bytes=0-1')
+    expect([part.status, part.headers.get('content-range')]).toEqual([206, `bytes 0-1/${clip.length}`])
+    expect(Buffer.from(await part.arrayBuffer()).equals(clip.subarray(0, 2))).toBe(true)
+    expect(Buffer.from(await (await watch(b, 'bytes=16000-')).arrayBuffer()).equals(clip.subarray(16000))).toBe(true)
+    expect((await watch(b, `bytes=${clip.length + 5}-`)).status).toBe(416)
+    expect((await watch(x)).status).toBe(404)
+    expect((await a.call('GET', '/api/account/export')).account.dirt_posts[0]).toMatchObject({ name: 'Рух', video: `/api/dirt/${id}/video` })
+
+    // Завантажене, та не опубліковане, прибирає воркер; опубліковане лишається
+    const lost = (await (await upload(a, clip)).json() as { key: string }).key
+    const s3 = new AwsClient({ accessKeyId: 'local-key', secretAccessKey: 'local-secret', service: 's3', region: 'us-east-1' })
+    const file = async (k: string) => (await s3.fetch(`http://localhost:39000/photos/${k}`)).status
+    const jobs = async () => (await owner.query('select 1 from outbox where dedupe_key = any($1)', [[`photo:${key}`, `photo:${lost}`]])).rowCount
+    await owner.query('update outbox set run_at = now() where dedupe_key = any($1)', [[`photo:${key}`, `photo:${lost}`]])
+    await until(jobs, (n) => !n)
+    expect([await file(key), await file(lost)]).toEqual([200, 404])
+    await a.call('DELETE', `${D}/${id}`)
+    await until(jobs, (n) => !n)
+    expect(await file(key)).toBe(404)
+  })
+
+  it('грязнульки: відео не того типу, завелике чи двадцять перше не проходить', async () => {
+    const a = await person('Міша')
+    const send = (body: Buffer, headers: Record<string, string> = {}) => fetch(`${API}${D}/videos`, { method: 'POST', headers: { cookie: a.cookie, 'content-type': 'video/mp4', ...headers }, body: new Uint8Array(body) })
+    expect((await send(Buffer.alloc(5000, '<svg onload=alert(1)>'))).status).toBe(400)
+    expect((await send(Buffer.alloc(10))).status).toBe(400)
+    expect((await send(Buffer.alloc(5000), { cookie: '' })).status).toBe(401)
+    // Лише заголовок: сервер має відмовити, не чекаючи на саме відео
+    const huge = await new Promise<number>((ok, fail) => { const r = request(`${API}${D}/videos`, { method: 'POST', headers: { cookie: a.cookie, 'content-type': 'video/mp4', 'content-length': 100_000_001 } }, (res) => { ok(res.statusCode!); r.destroy() }); r.on('error', fail); r.flushHeaders() })
+    expect(huge).toBe(413)
+    // Обрив посеред завантаження нічого не ламає
+    await new Promise<void>((ok) => { const r = request(`${API}${D}/videos`, { method: 'POST', headers: { cookie: a.cookie, 'content-type': 'video/mp4', 'content-length': 1_000_000 } }); r.on('error', () => ok()); r.write(readFileSync('tests/fixtures/clip.mov')); setTimeout(() => r.destroy(new Error('обрив')), 300) })
+    const { key } = await (await send(readFileSync('tests/fixtures/clip.mov'))).json() as { key: string }
+    await owner.query(`insert into dirt_posts (id, user_id, name, photo_key, video_key) select gen_random_uuid(), $1, 'x', gen_random_uuid(), gen_random_uuid() from generate_series(1, 20)`, [a.id])
+    expect(await status(a, 'POST', D, { id: randomUUID(), name: 'Х', photo: JPEG, video: key })).toBe(409)
+    expect((await send(readFileSync('tests/fixtures/clip.mov'))).status).toBe(409)
   })
 
   it('грязнульки: повтор не дублює, погане відхиляється, файл зникає разом із постом', async () => {

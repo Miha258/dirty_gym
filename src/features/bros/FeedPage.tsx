@@ -4,8 +4,8 @@ import { api } from '../../sync/api.ts'
 import { attempt } from '../../sync/service.ts'
 import { ago } from '../../ui/format.ts'
 import { Empty, Icon, Page } from '../../ui/kit.tsx'
-import { type DatedPost, loadPosts, photoUrl } from '../dirt/dirt.ts'
-import { AddPost, Comments, PostSheet, summary } from '../dirt/parts.tsx'
+import { type DatedPost, loadPosts, photoUrl, videoUrl } from '../dirt/dirt.ts'
+import { AddPost, Comments, PostSheet, summary, Video } from '../dirt/parts.tsx'
 import { Saved, Top } from '../dirt/Rating.tsx'
 import { type FeedItem, useBros } from './bros.ts'
 import { MonthSheet } from './MonthSheet.tsx'
@@ -87,10 +87,11 @@ function Card({ item, onPerson, onOpen }: { item: FeedItem; onPerson: () => void
 function PhotoPost({ p, author, me, onOpen }: { p: Extract<FeedItem, { kind: 'photo' }>['data']; author: string; me: boolean; onOpen: () => void }) {
   return (
     <>
-      <button type="button" className="mt-3 block w-full" aria-label={`Відкрити фото: ${p.name}`} onClick={onOpen}><img src={photoUrl(p.id)} alt={p.name} loading="lazy" className="aspect-square w-full rounded-xl bg-raised object-cover" /></button>
+      {p.video ? <div className="mt-3"><Video src={videoUrl(p.id)} poster={photoUrl(p.id)} name={p.name} className="aspect-square" /></div> : <button type="button" className="mt-3 block w-full" aria-label={`Відкрити фото: ${p.name}`} onClick={onOpen}><img src={photoUrl(p.id)} alt={p.name} loading="lazy" className="aspect-square w-full rounded-xl bg-raised object-cover" /></button>}
       <div className="mt-3 flex items-center gap-3">
         <div className="min-w-0 flex-1"><h2 className="h2 break-words">{p.name}</h2><p className="text-[14px] text-muted">{summary(p)}</p></div>
         {!me && <button type="button" className={`btn flex-none ${p.my_score === null ? 'btn-main' : ''}`} onClick={onOpen}>{p.my_score === null ? 'Оцінити' : `Твоя: ${p.my_score}`}</button>}
+        {me && p.video && <button type="button" className="btn flex-none" onClick={onOpen}>Відкрити</button>}
       </div>
       <Comments post={{ ...p, author }} max={2} />
     </>

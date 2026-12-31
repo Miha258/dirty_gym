@@ -4,7 +4,7 @@ import { dumbbells, removeDumbbell } from '../../db/repo.ts'
 import { rank } from '../../domain/dumbbells.ts'
 import type { DumbbellRow } from '../../domain/types.ts'
 import { num } from '../../ui/format.ts'
-import { Sheet, useToast } from '../../ui/kit.tsx'
+import { Icon, Sheet, useToast } from '../../ui/kit.tsx'
 import { addPost, type DatedPost, type Post, photoUrl } from './dirt.ts'
 import { NOTE, Photo, votes } from './parts.tsx'
 
@@ -38,7 +38,7 @@ const Ranking = ({ list, onOpen }: { list: Ranked[]; onOpen: (id: string) => voi
       <li key={p.id} className="border-b border-line last:border-0">
         <button type="button" className="flex w-full items-center gap-3 py-3 text-left" onClick={() => onOpen(p.id)}>
           <span className={`w-7 flex-none text-center text-lg font-bold tabular-nums ${p.place === 1 ? 'text-accent-text' : 'text-muted'}`}>{p.place ?? '–'}</span>
-          <img src={photoUrl(p.id)} alt="" loading="lazy" className="size-16 flex-none rounded-xl bg-raised object-cover" />
+          <span className="relative flex-none"><img src={photoUrl(p.id)} alt="" loading="lazy" className="size-16 rounded-xl bg-raised object-cover" />{p.video && <span className="absolute right-1 bottom-1 grid size-6 place-items-center rounded-full bg-black/60 text-white"><Icon name="play" size={14} /></span>}</span>
           <span className="min-w-0 flex-1"><span className="line-clamp-2 font-semibold break-words">{p.name}</span><span className="block text-[14px] break-words text-muted">{info(p)}</span></span>
           <span className="text-2xl font-bold tabular-nums">{p.place === null ? '–' : num(p.average, 1)}</span>
         </button>

@@ -19,4 +19,6 @@ app.useBodyParser('urlencoded', { limit: '10kb', extended: false })
 app.useGlobalFilters(new ErrorFilter())
 app.enableShutdownHooks()
 serveMetrics().unref()
+// Відео до 100 МБ через повільний мобільний інтернет не вкладається у звичні п'ять хвилин
+app.getHttpServer().requestTimeout = 20 * 60_000
 await app.listen(config.port)

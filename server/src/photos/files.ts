@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { Injectable, NotFoundException } from '@nestjs/common'
-import type { Response } from 'express'
+import { once } from 'node:events'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { Injectable, NotFoundException, PayloadTooLargeException, ServiceUnavailableException } from '@nestjs/common'
+import type { Request, Response } from 'express'
 import { config } from '../common/config.js'
 import { Db } from '../common/db.js'
 import * as v from '../common/validate.js'
@@ -9,6 +12,8 @@ import { photoLink } from './link.js'
 import { PhotoStorage } from './storage.js'
 
 const MAX_BYTES = 400_000
+const MAX_VIDEO_BYTES = 100_000_000
+const VIDEO_KEY = /^[0-9a-f-]{36}\.mp4$/
 
 /** Один рядок без керівних символів: нульовий байт PostgreSQL не приймає */
 const line = (s: string) => s.replace(/[\p{Cc}\s]+/gu, ' ').trim().normalize('NFC')
@@ -42,6 +47,45 @@ export class PhotoFiles {
     await enqueue(this.db.pool, 'photo.delete', { key }, `photo:${key}`, 3600)
     await this.photos.put(key, photo)
     return key
+  }
+  /** Тіло запиту — сам файл MP4 або MOV. Ключ випадковий, тому вказати чуже відео у своєму пості не вийде. */
+  async uploadVideo(req: Request): Promise<string> {
+    const size = Number(req.headers['content-length'])
+    if (!Number.isInteger(size) || size < 1000) v.bad('Очікується відео MP4 або MOV')
+    if (size > MAX_VIDEO_BYTES) throw new PayloadTooLargeException('Відео завелике: можна до 100 МБ')
+    let head: Buffer | null
+    while (!(head = req.read(12) as Buffer | null)) { if (req.readableEnded || req.destroyed) v.bad('Очікується відео MP4 або MOV'); await once(req, 'readable') }
+    if (head.toString('latin1', 4, 8) !== 'ftyp') v.bad('Очікується відео MP4 або MOV')
+    req.unshift(head)
+    const key = `${randomUUID()}.mp4`
+    await enqueue(this.db.pool, 'photo.delete', { key }, `photo:${key}`, 3600)
+    await this.photos.upload(key, req, size, 'video/mp4')
+    return key
+  }
+  /** Відео, яке щойно завантажили. Прибирання забирає файл, якщо пост не створили за годину. */
+  async videoKey(x: unknown): Promise<string | null> {
+    if (x === undefined || x === null) return null
+    if (typeof x !== 'string' || !VIDEO_KEY.test(x)) return v.bad('Некоректне відео')
+    return (await this.photos.exists(x)) ? x : v.bad('Відео треба завантажити ще раз')
+  }
+  /** Відео завжди йде через API: Worker уміє лише фото, бо не підтримує перемотки */
+  async sendVideo(req: Request, res: Response, key: string) {
+    const closed = new AbortController()
+    res.on('close', () => closed.abort())
+    const range = /^bytes=(\d+-\d*|-\d+)$/.exec(req.headers.range ?? '')?.[0]
+    const file = await this.photos.open(key, range, closed.signal)
+    if (file.status === 404) throw new NotFoundException('Файл відео не знайдено')
+    if (![200, 206, 416].includes(file.status)) throw new ServiceUnavailableException('Сховище відео тимчасово недоступне')
+    res.status(file.status).set({ 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=604800, immutable' })
+    const part = file.headers.get('content-range')
+    if (part) res.set('Content-Range', part)
+    if (file.status === 416 || !file.body) return void res.end()
+    // MOV з iPhone — той самий контейнер, але Chrome відкриває його лише як mp4
+    res.set('Content-Type', 'video/mp4')
+    const length = file.headers.get('content-length')
+    if (length) res.set('Content-Length', length)
+    // Обрив — звична річ: програвач сам закриває з'єднання, коли перемотують
+    await pipeline(Readable.fromWeb(file.body as Parameters<typeof Readable.fromWeb>[0]), res).catch(() => {})
   }
   /** Доступ до фото перевіряє той, хто викликає */
   async send(res: Response, key: string) {

@@ -9,22 +9,27 @@ export async function shrinkPhoto(file: File): Promise<string> {
     const img = new Image()
     img.src = url
     await img.decode()
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
-    const ctx = canvas.getContext('2d')!
-    // JPEG не має прозорості: без тла прозорі місця стали б чорними
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    let out = ''
-    for (const quality of [0.8, 0.6, 0.4, 0.2]) {
-      out = canvas.toDataURL('image/jpeg', quality)
-      if (out.length <= MAX_CHARS) break
-    }
-    return out
+    return frame(img, img.naturalWidth, img.naturalHeight)
   } finally {
     URL.revokeObjectURL(url)
   }
+}
+
+/** Зменшений JPEG із фото або кадру відео */
+export function frame(source: CanvasImageSource, width: number, height: number): string {
+  const scale = Math.min(1, MAX_SIDE / Math.max(width, height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(width * scale))
+  canvas.height = Math.max(1, Math.round(height * scale))
+  const ctx = canvas.getContext('2d')!
+  // JPEG не має прозорості: без тла прозорі місця стали б чорними
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
+  let out = ''
+  for (const quality of [0.8, 0.6, 0.4, 0.2]) {
+    out = canvas.toDataURL('image/jpeg', quality)
+    if (out.length <= MAX_CHARS) break
+  }
+  return out
 }

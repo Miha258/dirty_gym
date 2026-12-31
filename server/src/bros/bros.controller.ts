@@ -191,7 +191,7 @@ export class BrosController {
          ) e where $2::timestamptz is null or (e.at, e.key) < ($2, $3::text) order by e.at desc, e.key desc limit $4
        )
        select f.kind, f.key, f.at, u.id as user_id, ${NAME} as name, u.id = $1 as me, case f.kind
-         when 'photo' then (select jsonb_build_object('id', d.id, 'name', d.name, 'author_score', d.author_score, 'author_comment', d.author_comment, 'comments', ${COMMENTS}, 'votes', count(s.score), 'average', coalesce(avg(s.score), 0)::float8, 'my_score', max(s.score) filter (where s.user_id = $1)) from dirt_posts d left join dirt_scores s on s.post_id = d.id where d.id = f.post group by d.id)
+         when 'photo' then (select jsonb_build_object('id', d.id, 'name', d.name, 'author_score', d.author_score, 'author_comment', d.author_comment, 'video', d.video_key is not null, 'comments', ${COMMENTS}, 'votes', count(s.score), 'average', coalesce(avg(s.score), 0)::float8, 'my_score', max(s.score) filter (where s.user_id = $1)) from dirt_posts d left join dirt_scores s on s.post_id = d.id where d.id = f.post group by d.id)
          else (select jsonb_build_object('month', m.month, 'weight_from', m.weight_from, 'weight_to', m.weight_to, 'workouts', m.workouts, 'lifts', m.lifts) from month_posts m where m.user_id = f.user_id and m.month = f.month)
        end as data
        from page f join users u on u.id = f.user_id order by f.at desc, f.key desc`,

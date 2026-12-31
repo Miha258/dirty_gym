@@ -143,7 +143,7 @@ test('стрічка в «Грязнульках» і пропозиція по�
   await alert.getByRole('button', { name: 'Показати братві' }).click()
   await expect(alert).toHaveCount(0)
   await expect(a.getByRole('article', { name: 'Міша: підсумок місяця' })).toBeVisible()
-  await a.getByLabel('Фото з галереї').setInputFiles('public/icon-512.png')
+  await a.getByLabel('Фото або відео з галереї').setInputFiles('public/icon-512.png')
   await a.getByLabel('Назва грязнульки').fill('Тако після залу')
   // Своя оцінка необов'язкова: повторний дотик її знімає
   const ten = a.getByRole('button', { name: 'Оцінка 10', exact: true })
@@ -192,7 +192,7 @@ test('стрічка в «Грязнульках» і пропозиція по�
   await expect(b.getByRole('list', { name: 'Рейтинг' }).getByRole('listitem')).toHaveText([/^1Тако після залу.*Міша · 1 оцінка, твоя 99$/])
   // Без оцінок фото в топ не потрапляє, але в усьому рейтингу є
   await expect(b.getByRole('button', { name: 'Весь рейтинг' })).toHaveCount(0)
-  await b.getByLabel('Фото з галереї').setInputFiles('public/icon-512.png')
+  await b.getByLabel('Фото або відео з галереї').setInputFiles('public/icon-512.png')
   await b.getByLabel('Назва грязнульки').fill('Гиря')
   await b.getByRole('button', { name: 'Запостити' }).click()
   await expect(cards).toHaveCount(3)
@@ -206,6 +206,52 @@ test('стрічка в «Грязнульках» і пропозиція по�
   await b.getByRole('button', { name: 'Закрити' }).click()
   await cards.nth(2).getByRole('button', { name: /Міша/ }).click()
   await expect(b.getByRole('dialog', { name: 'Міша' })).toContainText('Силові')
+})
+
+test('відео в грязнульках: завантажити, подивитися, оцінити', async ({ browser }, info) => {
+  const [{ page: a, user: ua }, { page: b, user: ub }] = await Promise.all([phone(browser, 'Міша'), phone(browser, 'Петро')])
+  await bro(ua, ub)
+  if (info.project.name === 'android') await a.setViewportSize({ width: 360, height: 640 })
+  const shot = async (p: Page, name: string) => { await fits(p); await p.screenshot({ path: `test-results/shots/${info.project.name}-video-${name}.png` }) }
+  await a.goto('/app/feed')
+  await a.getByLabel('Відео з камери').setInputFiles('tests/fixtures/clip.mov')
+  await a.getByLabel('Назва грязнульки').fill('Соус тече')
+  await expect(a.getByLabel('Нове відео')).toHaveAttribute('poster', /^data:image\/jpeg/)
+  await shot(a, 'new')
+  // Зв'язок зник уже після завантаження: повтор не надсилає файл удруге
+  let uploads = 0
+  a.on('request', (r) => { if (r.url().endsWith('/dirt/videos')) uploads++ })
+  await a.route(/\/api\/dirt$/, (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()), { times: 1 })
+  await a.getByRole('button', { name: 'Запостити' }).click()
+  await expect(a.getByRole('dialog').getByRole('alert')).toBeVisible()
+  await a.getByRole('button', { name: 'Запостити' }).click()
+  const own = a.getByRole('article', { name: 'Міша: Соус тече' })
+  await expect(own.getByRole('button', { name: 'Відкрити' })).toBeVisible()
+  expect(uploads).toBe(1)
+
+  await b.goto('/app/feed')
+  const video = b.getByRole('article', { name: 'Міша: Соус тече' }).locator('video')
+  await expect(video).toBeVisible()
+  await shot(b, 'feed')
+  // Справжнє відтворення з сервера, разом із перемоткою
+  const played = await video.evaluate(async (v: HTMLVideoElement) => {
+    v.muted = true
+    await v.play()
+    await new Promise<void>((ok) => { v.ontimeupdate = () => v.currentTime > 0.3 && ok() })
+    v.currentTime = 1.5
+    await new Promise((ok) => { v.onseeked = ok })
+    v.pause()
+    return [v.videoWidth, v.videoHeight, Math.round(v.duration), v.currentTime >= 1.4]
+  })
+  expect(played).toEqual([240, 320, 2, true])
+  await b.getByRole('button', { name: 'Оцінити' }).click()
+  await b.getByRole('button', { name: 'Оцінка 8', exact: true }).click()
+  await b.getByRole('button', { name: 'Зберегти оцінку' }).click()
+  await expect(b.getByRole('region', { name: 'Топ грязнульок' })).toContainText('Соус тече')
+  await shot(b, 'top')
+  await own.getByRole('button', { name: 'Відкрити' }).click()
+  await a.getByRole('button', { name: 'Видалити' }).click()
+  await expect(own).toHaveCount(0)
 })
 
 test('вхід через Google з іншого сайту: cookie приходить, код запрошення не губиться', async ({ browser }) => {

@@ -16,8 +16,11 @@ test('грязнульки без мережі: старі фото на міс�
   await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
   await expect(page.getByLabel('Назва грязнульки'), 'фото й назва лишаються, можна повторити').toHaveValue('Гиря')
   await page.getByRole('button', { name: 'Закрити' }).click()
-  await page.getByLabel('Фото з галереї').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('не фото') })
+  const gallery = page.getByLabel('Фото або відео з галереї')
+  await gallery.setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('не фото') })
   await expect(page.getByText('Не вдалося відкрити фото')).toBeVisible()
+  await gallery.setInputFiles({ name: 'a.webm', mimeType: 'video/webm', buffer: Buffer.alloc(2000) })
+  await expect(page.getByText('Підходять лише відео MP4 і MOV')).toBeVisible()
 
   // Фото, зроблене в старій версії
   await page.evaluate(async () => {
