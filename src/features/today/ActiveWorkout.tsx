@@ -1,16 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
 import { db } from '../../db/db.ts'
-import { addWorkoutExercise, bodyWeights, finishWorkout, logSets, removeSet, removeWorkout, removeWorkoutExercise, sessionsByExercise, workoutExercises, workoutSets } from '../../db/repo.ts'
+import { addWorkoutExercise, bodyWeights, logSets, removeSet, removeWorkout, removeWorkoutExercise, sessionsByExercise, workoutExercises, workoutSets } from '../../db/repo.ts'
 import { planFor } from '../../domain/catalog.ts'
 import { recommend, type Recommendation } from '../../domain/progression.ts'
 import type { Exercise, Plan, Session, SetRow, WorkoutRow } from '../../domain/types.ts'
 import { useSync } from '../../sync/service.ts'
 import { isFallbackRemembered, listen, resetFallback, type VoiceFailure } from '../../voice/recognizer.ts'
 import { parseBest, type VoiceAction, type VoiceContext } from '../../voice/parser.ts'
-import { day, loadLabel, plural, setLabel } from '../../ui/format.ts'
-import { Icon, Sheet, Stepper, useToast, type IconName } from '../../ui/kit.tsx'
+import { day, loadLabel, setLabel } from '../../ui/format.ts'
+import { Icon, Stepper, useToast, type IconName } from '../../ui/kit.tsx'
+import { GymButton } from '../bros/alerts.tsx'
 import { ExercisePicker, useExercises } from '../shared.tsx'
 import { ConfirmSheet, PlanSheet, SetEditor, signOf, VoiceTextSheet, weightLabel } from './sheets.tsx'
 
@@ -22,7 +22,6 @@ type Open =
   | { name: 'text'; message: string; retry?: boolean }
   | { name: 'confirm'; text: string; action: LogAction }
   | { name: 'pickFor'; text: string; action: LogAction }
-  | { name: 'finish' }
   | null
 
 const FAILURES: Record<VoiceFailure, string> = {
@@ -38,7 +37,6 @@ const currentKey = 'current-exercise'
 export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
   const exercises = useExercises()
   const toast = useToast()
-  const navigate = useNavigate()
   const { lastSync } = useSync()
   const wes = useLiveQuery(() => workoutExercises(workout.id), [workout.id])
   const sets = useLiveQuery(() => workoutSets(workout.id), [workout.id])
@@ -135,15 +133,13 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
   const past = current ? (history.get(current.exercise_id) ?? []) : []
   const rec = ex && plan ? recommend(past, plan, ex.loadType, new Date()) : null
   const today = current ? setsOf(current.id) : []
-  const hours = (Date.now() - new Date(workout.started_at).getTime()) / 3_600_000
 
   return (
     <main className="pt-safe mx-auto max-w-lg pb-[calc(292px+var(--safe-bottom))]">
       <header className="flex min-h-12 items-center justify-between gap-3 px-4">
         <h1 className="truncate text-[20px] font-bold">{workout.name}</h1>
-        <button type="button" className="min-h-12 flex-none font-semibold text-accent-text" onClick={() => setOpen({ name: 'finish' })}>Завершити</button>
+        <GymButton />
       </header>
-      {hours > 8 && <p className="mx-4 mb-2 rounded-xl bg-raised px-4 py-3">Це тренування почате {day(workout.started_at, true)}. Заверши його, якщо сьогодні вже нове.</p>}
 
       <nav aria-label="Вправи тренування" className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-1">
         {wes.map((w) => {
@@ -169,6 +165,9 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
           <button type="button" className="btn btn-main mt-4" onClick={() => setOpen({ name: 'pick' })}><Icon name="plus" />Додати вправу</button></div></div>
       )}
 
+      {/* Почав випадково: підходів ще немає, тож губити нічого */}
+      {!sets.length && <button type="button" className="mx-auto mt-2 block min-h-12 px-4 text-muted" onClick={() => void removeWorkout(workout.id)}>Скасувати тренування</button>}
+
       <div className="fixed inset-x-0 bottom-[calc(60px+var(--safe-bottom))] z-10 border-t border-line bg-page">
         <div className="mx-auto max-w-lg px-3 pt-2 pb-3">
           {current && ex && plan && rec && (
@@ -191,17 +190,6 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
         <ConfirmSheet text={open.text} action={open.action} exercise={exercises.get(open.action.exerciseId)} step={planOf(open.action.exerciseId).step} onClose={close}
           onChangeExercise={() => setOpen({ name: 'pickFor', text: open.text, action: open.action })}
           onSave={(v) => { close(); void record(open.action.exerciseId, v, true) }} />
-      )}
-      {open?.name === 'finish' && (
-        <Sheet title={sets.length ? 'Завершити тренування?' : 'Немає записаних підходів'} onClose={close}>
-          {sets.length ? (
-            <><p className="text-muted">Записано {plural(sets.length, 'підхід', 'підходи', 'підходів')}.</p>
-              <button type="button" className="btn btn-main mt-4 w-full" onClick={async () => { await finishWorkout(workout.id); navigate(`/history/${workout.id}`) }}>Завершити тренування</button></>
-          ) : (
-            <><p className="text-muted">Порожнє тренування не потрапить в історію.</p>
-              <button type="button" className="btn btn-bad mt-4 w-full" onClick={() => removeWorkout(workout.id)}>Видалити тренування</button></>
-          )}
-        </Sheet>
       )}
     </main>
   )

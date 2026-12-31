@@ -167,7 +167,7 @@ export class BrosController {
       this.db.pool.query(`select u.id, ${NAME} as name, p.since as gym_since from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [id]),
       this.db.pool.query(`select count(distinct workout_id)::int as workouts, round(coalesce(sum(load * reps) filter (where external), 0))::float8 as tonnage, max(at) as last_at from (${SETS}) s where user_id = $3`, [user.id, 30, id]),
       this.db.pool.query(`select exercise as name, round(max(e1rm)::numeric, 1)::float8 as e1rm from (${SETS}) s where user_id = $3 and external and e1rm > 0 group by exercise order by max(e1rm) desc limit 6`, [user.id, 90, id]),
-      this.db.pool.query('select month::text, weight_from, weight_to, workouts, lifts, created_at from month_posts where user_id = $1 order by month desc limit 1', [id]),
+      this.db.pool.query('select month::text, weight_from, weight_to, workouts, tonnage, sets, lifts, created_at from month_posts where user_id = $1 order by month desc limit 1', [id]),
     ])
     return { ...who.rows[0], me: id === user.id, month: month.rows[0], lifts: lifts.rows, post: post.rows[0] ?? null }
   }
@@ -192,7 +192,7 @@ export class BrosController {
        )
        select f.kind, f.key, f.at, u.id as user_id, ${NAME} as name, u.id = $1 as me, case f.kind
          when 'photo' then (select jsonb_build_object('id', d.id, 'name', d.name, 'author_score', d.author_score, 'author_comment', d.author_comment, 'video', d.video_key is not null, 'comments', ${COMMENTS}, 'votes', count(s.score), 'average', coalesce(avg(s.score), 0)::float8, 'my_score', max(s.score) filter (where s.user_id = $1)) from dirt_posts d left join dirt_scores s on s.post_id = d.id where d.id = f.post group by d.id)
-         else (select jsonb_build_object('month', m.month, 'weight_from', m.weight_from, 'weight_to', m.weight_to, 'workouts', m.workouts, 'lifts', m.lifts) from month_posts m where m.user_id = f.user_id and m.month = f.month)
+         else (select jsonb_build_object('month', m.month, 'weight_from', m.weight_from, 'weight_to', m.weight_to, 'workouts', m.workouts, 'tonnage', m.tonnage, 'sets', m.sets, 'lifts', m.lifts) from month_posts m where m.user_id = f.user_id and m.month = f.month)
        end as data
        from page f join users u on u.id = f.user_id order by f.at desc, f.key desc`,
       [user.id, cursor?.[1] ?? null, cursor?.[2] ?? null, FEED_PAGE, photos === '1'])
@@ -202,7 +202,7 @@ export class BrosController {
 
   // ── Прогрес за місяць ───────────────────────────────────────────────────
 
-  /** Числа рахує додаток, людина бачить їх перед публікацією. Один допис на місяць, повторний замінює. До третього числа підсумок іде за минулий місяць. */
+  /** Числа рахує додаток, людина сама обирає, які показати; null = не показувати. Один допис на місяць, повторний замінює. До третього числа підсумок іде за минулий місяць. */
   @Put('month')
   @HttpCode(204)
   async post(@CurrentUser() user: AuthUser, @Body() body: unknown) {
@@ -210,14 +210,15 @@ export class BrosController {
     const kg = (x: unknown, name: string) => (x === null ? null : v.number(x, name, 20, 400))
     const [from, to] = [kg(b.weight_from, 'weight_from'), kg(b.weight_to, 'weight_to')]
     if ((from === null) !== (to === null)) v.bad('Потрібні обидві ваги або жодної')
-    const workouts = v.number(b.workouts, 'workouts', 0, 200)
-    if (!Array.isArray(b.lifts) || b.lifts.length > 6 || (!b.lifts.length && from === null && workouts < 1)) v.bad('Некоректне поле lifts')
-    const lifts = (b.lifts as unknown[]).map((x) => { const l = v.object(x); return { name: v.text(l.name, 'name', 80), from: v.number(l.from, 'from', 0, 1000), to: v.number(l.to, 'to', 0, 1000) } })
+    const optional = (x: unknown, name: string, max: number) => (x === null || x === undefined ? null : v.number(x, name, 0, max))
+    const [workouts, tonnage, sets] = [optional(b.workouts, 'workouts', 200), optional(b.tonnage, 'tonnage', 10_000_000), optional(b.sets, 'sets', 10_000)]
+    if (!Array.isArray(b.lifts) || b.lifts.length > 6 || (!b.lifts.length && from === null && !workouts && !tonnage && !sets)) v.bad('Некоректне поле lifts')
+    const lifts = (b.lifts as unknown[]).map((x) => { const l = v.object(x); return { name: v.text(l.name, 'name', 80), from: v.number(l.from, 'from', 0, 1000), to: v.number(l.to, 'to', 0, 1000), weight: optional(l.weight, 'weight', 1000), reps: optional(l.reps, 'reps', 1000) } })
     await this.db.tx(async (tx) => {
       const { rows } = await tx.query<{ fresh: boolean }>(
-        `insert into month_posts (user_id, month, weight_from, weight_to, workouts, lifts) values ($1, date_trunc('month', now() at time zone 'Europe/Kyiv' - interval '3 days')::date, $2, $3, $4, $5)
-         on conflict (user_id, month) do update set weight_from = excluded.weight_from, weight_to = excluded.weight_to, workouts = excluded.workouts, lifts = excluded.lifts, created_at = now()
-         returning xmax = 0 as fresh`, [user.id, from, to, Math.round(workouts), JSON.stringify(lifts)])
+        `insert into month_posts (user_id, month, weight_from, weight_to, workouts, lifts, tonnage, sets) values ($1, date_trunc('month', now() at time zone 'Europe/Kyiv' - interval '3 days')::date, $2, $3, $4, $5, $6, $7)
+         on conflict (user_id, month) do update set weight_from = excluded.weight_from, weight_to = excluded.weight_to, workouts = excluded.workouts, lifts = excluded.lifts, tonnage = excluded.tonnage, sets = excluded.sets, created_at = now()
+         returning xmax = 0 as fresh`, [user.id, from, to, workouts && Math.round(workouts), JSON.stringify(lifts), tonnage, sets && Math.round(sets)])
       if (!rows[0].fresh) return
       const { rows: bros } = await tx.query<{ bro_id: string }>(`select bro_id from bros where user_id = $1 and status = 'accepted'`, [user.id])
       await notify(tx, bros.map((x) => x.bro_id), { kind: 'month', title: `${await this.name(tx, user.id)}: прогрес за місяць`, body: 'Глянь, що змінилося', url: '/app/feed', tag: `month:${user.id}`, from: user.id }, 86_400)

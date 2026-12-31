@@ -171,6 +171,11 @@ describe.skipIf(!API)('братва', () => {
     await sleep(1200)
     expect(inbox(d), 'виправлення допису не дзвенить удруге').toMatchObject([{ kind: 'month', url: '/app/feed' }])
     for (const bad of [{ ...post, weight_from: null }, { ...post, lifts: 'x' }, { ...post, lifts: [{ name: 'x', from: 0, to: 1e9 }] }, { ...post, weight_from: null, weight_to: null, lifts: [], workouts: 0 }]) expect(await status(b, 'PUT', `${B}/month`, bad)).toBe(400)
+    // Досить одного показника; решта лишається прихованою
+    const only = { weight_from: null, weight_to: null, workouts: null, tonnage: 12_400, sets: null, lifts: [] }
+    await b.call('PUT', `${B}/month`, only)
+    expect((await a.call('GET', `${B}/people/${b.id}`)).post).toMatchObject(only)
+    expect(await status(b, 'PUT', `${B}/month`, { ...only, tonnage: null })).toBe(400)
     await b.call('DELETE', `${B}/month/latest`)
     expect((await a.call('GET', `${B}/people/${b.id}`)).post).toBeNull()
   })
@@ -335,7 +340,7 @@ describe.skipIf(!API)('братва', () => {
     expect(feed.items).toHaveLength(2)
     expect(feed.items).toMatchObject([
       { kind: 'photo', name: 'Петро', me: false, user_id: b.id, data: { id, name: 'Тако', votes: 1, average: 8, author_score: null, my_score: 8 } },
-      { kind: 'month', name: 'Петро', data: { workouts: 2, lifts: [], weight_to: null } },
+      { kind: 'month', name: 'Петро', data: { workouts: 2, tonnage: null, sets: null, lifts: [], weight_to: null } },
     ])
     expect((await a.call('GET', `${B}/feed`)).items.map((i: any) => i.kind), 'стара версія додатка фото не знає').toEqual(['month'])
     expect((await b.call('GET', `${B}/feed?photos=1`)).items[0]).toMatchObject({ me: true, data: { my_score: null } })

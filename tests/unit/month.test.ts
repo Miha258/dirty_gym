@@ -16,14 +16,14 @@ it('підсумок пропонуємо в останній день міся�
 })
 
 describe('прогрес за місяць', () => {
-  it('порівнює з останнім тренуванням до місяця, найбільший приріст першим', () => {
-    expect(run({ bench: [s(50, 90), s(35, 100), s(20, 105), s(5, 102)], squat: [s(40, 100), s(3, 120)] }).lifts).toEqual([{ id: 'squat', from: 100, to: 120 }, { id: 'bench', from: 100, to: 105 }])
+  it('порівнює з останнім тренуванням до місяця, найсильніша вправа першою', () => {
+    expect(run({ bench: [s(50, 90), s(35, 100), s(20, 105), s(5, 102)], squat: [s(40, 100), s(3, 120)] }).lifts).toEqual([{ id: 'squat', weight: 120, reps: 1, from: 100, to: 120 }, { id: 'bench', weight: 105, reps: 1, from: 100, to: 105 }])
   })
-  it('без старої історії бере початок місяця; одного тренування замало', () => {
-    expect(run({ bench: [s(28, 80), s(1, 85)], row: [s(2, 60)] }).lifts).toEqual([{ id: 'bench', from: 80, to: 85 }])
+  it('без старої історії бере початок місяця; одне тренування показує без приросту', () => {
+    expect(run({ bench: [s(28, 80), s(1, 85)], row: [s(2, 60)] }).lifts).toEqual([{ id: 'bench', weight: 85, reps: 1, from: 80, to: 85 }, { id: 'row', weight: 60, reps: 1, from: 60, to: 60 }])
   })
   it('пропускає давню історію, власну вагу й вправи без тренувань цього місяця', () => {
-    expect(run({ bench: [s(200, 150), s(20, 80), s(1, 82)], 'pull-up': [s(20, 0), s(1, 10)], press: [s(60, 50), s(40, 55)] }).lifts).toEqual([{ id: 'bench', from: 80, to: 82 }])
+    expect(run({ bench: [s(200, 150), s(20, 80), s(1, 82)], 'pull-up': [s(20, 0), s(1, 10)], press: [s(60, 50), s(40, 55)] }).lifts).toEqual([{ id: 'bench', weight: 82, reps: 1, from: 80, to: 82 }])
   })
   it('вага тіла: від стану на початок місяця до останньої', () => {
     expect(run({}, [w(100, 70), w(33, 80), w(20, 81), w(1, 82.54)]).weight).toEqual({ from: 80, to: 82.5 })
@@ -31,5 +31,13 @@ describe('прогрес за місяць', () => {
     expect(run({}, [w(40, 80)]).weight).toBeNull()
     expect(run({}, [w(5, 80)]).weight).toBeNull()
   })
-  it('рахує тренування за 30 днів', () => expect(run({}, [], [ago(1), ago(29), ago(31)]).workouts).toBe(2))
+  it('рахує тренування, підходи й тоннаж за 30 днів; власна вага в тоннаж не йде', () => {
+    expect(run({}, [], [ago(1), ago(29), ago(31)]).workouts).toBe(2)
+    expect(run({ bench: [s(40, 100, 10), s(20, 80, 10), s(1, 50, 4)], 'pull-up': [{ ...s(2, 10, 8), sets: [{ weight: 10, reps: 8, is_warmup: false, bodyweight: 80 }] }] })).toMatchObject({ sets: 3, tonnage: 1000 })
+  })
+  it('найкращий підхід за розрахунковим максимумом, не більше шести вправ', () => {
+    const day = { ...s(3, 0), sets: [[60, 10], [70, 3], [90, 20]].map(([weight, reps]) => ({ weight, reps, is_warmup: false, bodyweight: null })) }
+    expect(run({ bench: [day] }).lifts).toEqual([{ id: 'bench', weight: 60, reps: 10, from: 80, to: 80 }])
+    expect(run(Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`e${i}`, [s(1, 10 + i)]]))).lifts.map((l) => l.id)).toEqual(['e8', 'e7', 'e6', 'e5', 'e4', 'e3'])
+  })
 })

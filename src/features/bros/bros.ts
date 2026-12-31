@@ -6,8 +6,9 @@ import { attempt, syncNow } from '../../sync/service.ts'
 
 export interface Bro { id: string; name: string; gym_since: string | null }
 export interface Bros { me: { name: string | null; code: string; gym_since: string | null; posted_at: string | null }; bros: Bro[]; incoming: Bro[]; outgoing: Bro[] }
-export interface Lift { name: string; from: number; to: number }
-export interface MonthPost { month: string; weight_from: number | null; weight_to: number | null; workouts: number; lifts: Lift[]; created_at: string }
+/** weight × reps — найкращий підхід; у дописах старих версій їх немає */
+export interface Lift { name: string; from: number; to: number; weight?: number | null; reps?: number | null }
+export interface MonthPost { month: string; weight_from: number | null; weight_to: number | null; workouts: number | null; tonnage: number | null; sets: number | null; lifts: Lift[]; created_at: string }
 export interface Person extends Bro { me: boolean; month: { workouts: number; tonnage: number; last_at: string | null }; lifts: { name: string; e1rm: number }[]; post: MonthPost | null }
 export interface Row { id: string; name: string; me: boolean; workouts: number; tonnage: number }
 interface FeedBase { key: string; at: string; user_id: string; name: string; me: boolean }

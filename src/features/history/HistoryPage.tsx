@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { activeWorkout, removeWorkout, renameWorkout, reopenWorkout, saveTemplate, sessionsByExercise, workoutExercises, workouts, workoutSets } from '../../db/repo.ts'
+import { activeWorkout, countedWorkouts, removeWorkout, renameWorkout, reopenWorkout, saveTemplate, sessionsByExercise, workoutExercises, workouts, workoutSets } from '../../db/repo.ts'
 import { effectiveLoad, records, sessionStats } from '../../domain/stats.ts'
 import type { SetRow } from '../../domain/types.ts'
 import { day, kg, plural } from '../../ui/format.ts'
@@ -15,13 +15,13 @@ export function HistoryPage() {
   const { get } = useExercises()
   const [limit, setLimit] = useState(30)
   const data = useLiveQuery(async () => {
-    const all = (await workouts()).filter((w) => w.finished_at)
+    const all = await countedWorkouts()
     return { total: all.length, list: await Promise.all(all.slice(0, limit).map(async (w) => ({ ...w, sets: await workoutSets(w.id), ex: await workoutExercises(w.id) }))) }
   }, [limit])
   if (!data) return null
   return (
     <Page title="Історія">
-      {!data.total && <Empty title="Тренувань ще немає">Заверши перше тренування, і воно з’явиться тут.</Empty>}
+      {!data.total && <Empty title="Тренувань ще немає">Запиши перший підхід, і тренування з’явиться тут.</Empty>}
       {data.list.map((w) => (
         <Link key={w.id} to={`/history/${w.id}`} className="card block active:brightness-95">
           <span className="flex items-baseline justify-between gap-3"><span className="font-semibold">{w.name}</span><span className="flex-none text-[14px] text-muted">{day(w.started_at)}</span></span>
@@ -55,7 +55,7 @@ export function WorkoutPage() {
   const minutes = w.finished_at ? Math.round((new Date(w.finished_at).getTime() - new Date(w.started_at).getTime()) / 60_000) : null
   return (
     <Page title={w.name} action={<Link to="/history" className="grid size-12 place-items-center text-muted" aria-label="До історії"><Icon name="close" /></Link>}>
-      <p className="-mt-2 text-muted">{day(w.started_at, true)}{minutes !== null && `, ${minutes} хв`}</p>
+      <p className="-mt-2 text-muted">{day(w.started_at, true)}{minutes === null ? ', ще триває' : `, ${minutes} хв`}</p>
       <div className="grid grid-cols-2 gap-3"><Tile label="Робочі підходи" value={String(work.length)} /><Tile label="Тоннаж" value={kg(Math.round(tonnage))} /></div>
       {recs.length > 0 && (
         <section className="card"><h2 className="h2">Нові рекорди</h2><ul className="mt-1 space-y-1">{recs.map(({ e, r }) => (
@@ -66,7 +66,7 @@ export function WorkoutPage() {
           <SetList sets={sets.filter((s) => s.workout_exercise_id === e.id)} exercise={get(e.exercise_id)} onEdit={setEdit} /></section>
       ))}
       <div className="grid grid-cols-2 gap-2 pt-4">
-        {!active && <button type="button" className="btn" onClick={async () => { await reopenWorkout(id); navigate('/') }}>Продовжити</button>}
+        {(!active || active.id === id) && <button type="button" className="btn" onClick={async () => { if (!active) await reopenWorkout(id); navigate('/') }}>Продовжити</button>}
         <button type="button" className="btn" onClick={() => setNaming(w.name)}>Назва</button>
         <button type="button" className="btn" disabled={!ex.length} onClick={async () => { await saveTemplate({ name: w.name, exercise_ids: ex.map((e) => e.exercise_id) }); toast({ text: 'Шаблон створено' }) }}>У шаблон</button>
         <button type="button" className="btn btn-bad" onClick={async () => { if (confirm(`Видалити тренування за ${day(w.started_at)} з усіма підходами (${sets.length})?`)) { await removeWorkout(id); navigate('/history') } }}>Видалити</button>

@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { db } from '../../db/db.ts'
-import { activeWorkout, sessionsByExercise, workouts } from '../../db/repo.ts'
+import { countedWorkouts, sessionsByExercise } from '../../db/repo.ts'
 import { planFor } from '../../domain/catalog.ts'
 import { recommend } from '../../domain/progression.ts'
 import { records, sessionStats, weekStart, type RecordEvent, type SessionStats } from '../../domain/stats.ts'
@@ -21,9 +21,8 @@ export const recordLabel = (r: RecordEvent) => `${RECORD[r.kind]} ${r.kind === '
 export function ProgressPage() {
   const { get, ready } = useExercises()
   const data = useLiveQuery(async () => {
-    const active = await activeWorkout()
-    const [sessions, ws, settings, weights] = await Promise.all([sessionsByExercise({ excludeWorkoutId: active?.id }), workouts(), db.exercise_settings.toArray(), db.body_weights.toArray()])
-    return { sessions, ws: ws.filter((w) => w.finished_at), settings: new Map(settings.map((s) => [s.id, s])), weights: weights.filter((w) => !w.deleted_at).sort((a, b) => a.id.localeCompare(b.id)) }
+    const [sessions, ws, settings, weights] = await Promise.all([sessionsByExercise(), countedWorkouts(), db.exercise_settings.toArray(), db.body_weights.toArray()])
+    return { sessions, ws, settings: new Map(settings.map((s) => [s.id, s])), weights: weights.filter((w) => !w.deleted_at).sort((a, b) => a.id.localeCompare(b.id)) }
   })
   const [range, setRange] = useState<Range>('3')
   const [picked, setPicked] = useState<string | null>(null)

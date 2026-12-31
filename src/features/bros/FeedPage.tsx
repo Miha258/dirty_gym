@@ -9,7 +9,8 @@ import { AddPost, Comments, PostSheet, summary, Video } from '../dirt/parts.tsx'
 import { Saved, Top } from '../dirt/Rating.tsx'
 import { type FeedItem, useBros } from './bros.ts'
 import { MonthSheet } from './MonthSheet.tsx'
-import { Avatar, monthName, PersonSheet, PostView } from './PersonSheet.tsx'
+import { MonthCard } from './card.tsx'
+import { Avatar, PersonSheet } from './PersonSheet.tsx'
 
 const load = (before?: string) => api<{ items: FeedItem[]; next: string | null }>('GET', `/bros/feed?${new URLSearchParams({ photos: '1', ...(before && { before }) })}`)
 
@@ -79,7 +80,7 @@ function Card({ item, onPerson, onOpen }: { item: FeedItem; onPerson: () => void
         <Avatar name={item.name} />
         <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{item.name}{item.me && ' (ти)'}</span><span className="block text-[14px] text-muted">{ago(item.at)}</span></span>
       </button>
-      {item.kind === 'month' ? <><h2 className="h2 mt-3">Підсумок: {monthName(item.data.month)}</h2><div className="mt-1"><PostView post={item.data} /></div></> : <PhotoPost p={item.data} author={item.name} me={item.me} onOpen={onOpen} />}
+      {item.kind === 'month' ? <MonthCard card={{ ...item.data, name: item.name, at: item.at }} className="mt-3 w-full" /> : <PhotoPost p={item.data} author={item.name} me={item.me} onOpen={onOpen} />}
     </article>
   )
 }

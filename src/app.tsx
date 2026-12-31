@@ -5,6 +5,7 @@ import { BASE } from './base.ts'
 import { Gate } from './features/auth/Gate.tsx'
 import { AskName, RequestAlert } from './features/bros/alerts.tsx'
 import { pendingBro, takeBroFromLink, useBros, watchBros } from './features/bros/bros.ts'
+import { closeIdle } from './db/repo.ts'
 import { MonthAlert } from './features/bros/MonthSheet.tsx'
 import { refreshPush } from './features/bros/push.tsx'
 import { TodayPage } from './features/today/TodayPage.tsx'
@@ -33,6 +34,8 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
   // Фігурні дужки обов'язкові: у нових Chrome scrollTo повертає Promise, а React вважає його функцією очищення
   useEffect(() => { scrollTo(0, 0) }, [pathname])
   const navigate = useNavigate()
+  const { lastSync, status } = useSync()
+  useEffect(() => void closeIdle(lastSync !== null && Date.now() - lastSync < 60_000), [lastSync, status])
   const requests = useBros().data?.incoming.length ?? 0
   useEffect(() => {
     void refreshPush()

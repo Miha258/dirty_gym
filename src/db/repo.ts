@@ -71,6 +71,12 @@ export async function workouts(): Promise<WorkoutRow[]> {
   return live(await db.workouts.orderBy('started_at').reverse().toArray())
 }
 export const activeWorkout = async () => (await workouts()).find((w) => !w.finished_at) ?? null
+/** Тренування рахується від першого підходу, навіть якщо ще триває. Порожні не показуємо ніде. */
+export async function countedWorkouts(): Promise<WorkoutRow[]> {
+  const all = await workouts()
+  const started = new Set((await Promise.all(all.filter((w) => !w.finished_at).map(async (w) => ((await workoutSets(w.id)).length ? w.id : null)))))
+  return all.filter((w) => w.finished_at || started.has(w.id))
+}
 
 export async function workoutExercises(workoutId: string): Promise<WorkoutExerciseRow[]> {
   return live(await db.workout_exercises.where('workout_id').equals(workoutId).toArray()).sort((a, b) => a.position - b.position)
@@ -97,11 +103,29 @@ export async function removeWorkoutExercise(id: string) {
   for (const s of live(await db.sets.where('workout_exercise_id').equals(id).toArray())) await remove('sets', s.id)
   await remove('workout_exercises', id)
 }
+const IDLE = 3 * 3_600_000
 /** Забуте на кілька годин тренування закінчуємо часом останнього підходу, а не «зараз». */
 export async function finishWorkout(id: string) {
   const last = (await workoutSets(id)).map((s) => s.created_at).sort().at(-1)
-  const stale = last && Date.now() - new Date(last).getTime() > 3 * 3_600_000
+  const stale = last && Date.now() - new Date(last).getTime() > IDLE
   await save('workouts', id, { finished_at: stale ? last : new Date().toISOString() })
+}
+/** Порожнє тренування видаляємо. Повертає, чи лишилося воно в історії. */
+export async function closeWorkout(id: string): Promise<boolean> {
+  const kept = (await workoutSets(id)).length > 0
+  await (kept ? finishWorkout(id) : removeWorkout(id))
+  return kept
+}
+/**
+ * Кнопки «Завершити» немає: за три години без змін тренування закривається саме.
+ * synced = щойно звірились із сервером. Без цього порожні не чіпаємо: підходи могли записати на іншому пристрої.
+ */
+export async function closeIdle(synced: boolean) {
+  for (const w of (await workouts()).filter((x) => !x.finished_at)) {
+    const sets = await workoutSets(w.id)
+    const last = Math.max(...[w.updated_at, ...sets.map((s) => s.created_at)].map((t) => new Date(t).getTime()))
+    if (Date.now() - last > IDLE && (sets.length || synced)) await closeWorkout(w.id)
+  }
 }
 export const reopenWorkout = (id: string) => save('workouts', id, { finished_at: null })
 export const renameWorkout = (id: string, name: string) => save('workouts', id, { name: name.trim() })

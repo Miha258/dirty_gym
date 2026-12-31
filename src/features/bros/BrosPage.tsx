@@ -40,7 +40,7 @@ export function BrosPage() {
             <button type="button" className="btn flex-1 !gap-1.5 !px-1 text-[15px] whitespace-nowrap" onClick={() => setSheet('nearby')}><Icon name="people" size={20} />Братва поруч</button>
           </div>
           <p className="text-[14px] text-muted">Надішли другу посилання-запрошення або знайди тих, хто поруч у залі.</p>
-          <button type="button" className="btn w-full" onClick={() => setSheet('month')}><Icon name="progress" size={20} />Мій прогрес за місяць</button>
+          <button type="button" className="btn w-full" onClick={() => setSheet('month')}><Icon name="progress" size={20} />Мій місяць</button>
           <Segmented label="Розділ" value={tab} options={[['people', 'Люди'], ['dashboard', 'Дашборд']]} onChange={setTab} />
           {tab === 'dashboard' ? <Dashboard onOpen={show} /> : (
             <>

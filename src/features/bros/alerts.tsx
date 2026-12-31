@@ -1,8 +1,10 @@
+import { useNavigate } from 'react-router'
 import { useState } from 'react'
 import { time } from '../../ui/format.ts'
 import { Sheet, useToast } from '../../ui/kit.tsx'
 import { answer, type Bro, rename, setGym, useBros } from './bros.ts'
 import { PushCard } from './push.tsx'
+import { activeWorkout, closeWorkout } from '../../db/repo.ts'
 
 /** Заявка з'являється поверх будь-якого екрана. Закрити хрестиком = вирішити пізніше у «Братві». */
 export function RequestAlert() {
@@ -29,7 +31,7 @@ export function RequestAlert() {
     </Sheet>
   )
 }
-export const SHARED = 'Братва бачить, коли ти в залі, скільки ти тренуєшся, твої найкращі силові та пости в «Грязнульках». Вагу тіла — лише якщо опублікуєш її в прогресі за місяць.'
+export const SHARED = 'Братва бачить, коли ти в залі, скільки ти тренуєшся, твої найкращі силові та пости в «Грязнульках». Вагу тіла — лише якщо додаси її до підсумку місяця.'
 
 export function NameSheet({ value = '', onClose }: { value?: string; onClose: () => void }) {
   const [name, setName] = useState(value)
@@ -53,24 +55,40 @@ export function AskName() {
 }
 
 const list = (b: Bro[]) => b.map((x) => x.name).join(', ')
-export function GymCard() {
+/** Вийшов із залу — тренування теж закінчено, окремої кнопки для цього немає */
+function useGym() {
   const { data } = useBros()
   const toast = useToast()
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   if (!data) return null
   const here = data.me.gym_since
-  const others = data.bros.filter((b) => b.gym_since)
   const toggle = async () => {
     setBusy(true)
     const e = await setGym(!here)
     setBusy(false)
     toast(e ? { text: e, tone: 'bad' } : { text: here ? 'Гарно попрацював!' : data.bros.length ? 'Братва знає, що ти в залі' : 'Ти в залі. Додай братву, щоб вона про це дізналась' })
+    const w = here ? await activeWorkout() : null
+    if (w && (await closeWorkout(w.id))) void navigate(`/history/${w.id}`)
   }
+  return { data, here, busy, toggle }
+}
+/** На екрані тренування, у заголовку */
+export function GymButton() {
+  const gym = useGym()
+  return gym && <button type="button" className={`btn flex-none !min-h-11 ${gym.here ? '' : 'btn-main'}`} disabled={gym.busy} onClick={() => void gym.toggle()}>{gym.here ? 'Я вийшов із залу' : 'Я в залі!'}</button>
+}
+export function GymCard() {
+  const gym = useGym()
+  if (!gym) return null
+  const { data, here, busy, toggle } = gym
+  const others = data.bros.filter((b) => b.gym_since)
   return (
     <>
       <section className="card space-y-3" aria-label="Зал">
         {here && <p><span className="font-semibold">Ти в залі</span> <span className="text-muted">з {time(here)}</span></p>}
-        <button type="button" className="btn w-full" disabled={busy} onClick={() => void toggle()}>{here ? 'Я вийшов із залу' : 'Я в залі'}</button>
+        <button type="button" className="btn !min-h-14 w-full text-lg" disabled={busy} onClick={() => void toggle()}>{here ? 'Я вийшов із залу' : 'Я в залі!'}</button>
+        {!here && data.bros.length > 0 && <p className="text-center text-[14px] text-muted">Братва отримає сповіщення</p>}
         {others.length > 0 && <p className="text-[14px] text-muted">Зараз у залі: <span className="text-ink">{list(others)}</span></p>}
       </section>
       {data.bros.length > 0 && <PushCard quiet />}

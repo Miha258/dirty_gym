@@ -1,3 +1,4 @@
+import { saveFile } from '../../ui/file.ts'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -88,16 +89,7 @@ function Backup() {
   const save = async () => {
     const name = `trenuvannia-${new Date().toISOString().slice(0, 10)}.json`
     const f = new File([await exportData()], name, { type: 'application/json' })
-    // У встановленому PWA на iPhone завантаження файлу ненадійне, а «Поділитися» працює
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) {
-      await navigator.share({ files: [f] }).catch(() => {})
-      return
-    }
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(f)
-    a.download = name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    await saveFile(f)
   }
   return (
     <section className="card space-y-3"><h2 className="h2">Резервна копія</h2>
