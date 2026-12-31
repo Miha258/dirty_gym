@@ -52,7 +52,7 @@ export function BrosPage() {
                 <li key={b.id} className="border-b border-line last:border-0"><button type="button" className="flex min-h-14 w-full items-center gap-3 text-left" onClick={() => show(b.id)}>
                   <Avatar name={b.name} on={!!b.gym_since} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.name}</span>{b.gym_since && <span className="text-[14px] text-good">у залі з {time(b.gym_since)}</span>}</span><span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span></button></li>))}</ul></section>
                 : <Empty title="Братви ще немає">Натисни «Додати братву» й надішли другу посилання. Він відкриє його, і ти отримаєш заявку.</Empty>}
-              {data.outgoing.length > 0 && <section className="card !pb-1" aria-label="Надіслані заявки"><h2 className="text-[14px] text-muted">Чекають на відповідь</h2><ul>{data.outgoing.map((b) => (
+              {data.outgoing.length > 0 && <section className="card !pb-1" aria-label="Надіслані заявки"><h2 className="text-[14px] text-muted">Ще не прийняли твою заявку</h2><ul>{data.outgoing.map((b) => (
                 <li key={b.id} className="flex min-h-12 items-center gap-2 border-b border-line last:border-0"><span className="min-w-0 flex-1 truncate">{b.name}</span></li>))}</ul></section>}
               <PushCard />
             </>
@@ -78,7 +78,7 @@ function AddSheet({ code, onClose }: { code: string; onClose: () => void }) {
   return (
     <Sheet title={who ? `Додати ${who.name} в братву?` : 'Запрошення в братву'} onClose={onClose}>
       {error ? <p role="alert" className="text-bad">{error}</p> : <p className="text-muted">{who ? SHARED : 'Завантажую…'}</p>}
-      <button type="button" className="btn btn-main mt-4 w-full" disabled={!who || busy} onClick={async () => { setBusy(true); const e = await requestBro({ code }); setBusy(false); if (e) return setError(e); toast({ text: 'Заявку надіслано' }); onClose() }}>Додати</button>
+      <button type="button" className="btn btn-main mt-4 w-full" disabled={!who || busy} onClick={async () => { setBusy(true); const e = await requestBro({ code }); setBusy(false); if (e) return setError(e); toast({ text: `Заявку надіслано. ${who!.name} має її прийняти` }); onClose() }}>Надіслати заявку</button>
     </Sheet>
   )
 }

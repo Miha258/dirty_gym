@@ -12,6 +12,7 @@ import { TodayPage } from './features/today/TodayPage.tsx'
 import { startSync, useSync } from './sync/service.ts'
 import { InstallOffer } from './ui/install.tsx'
 import { Icon, ToastProvider, type IconName } from './ui/kit.tsx'
+import { watchStrip } from './ui/strip.ts'
 import { useUpdate } from './ui/update.ts'
 
 // Графіки важкі, тому не затримують відкриття головного екрана
@@ -63,6 +64,8 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
         </Routes>
       </Suspense>
       {needRefresh && pathname === '/more' && <button type="button" className="btn btn-main fixed inset-x-4 bottom-24 z-20 mx-auto max-w-md" onClick={update}>Оновити додаток</button>}
+      {/* Щоб сторінка під час гортання не заїжджала під годинник */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-10 h-[env(safe-area-inset-top)] bg-page" />
       <AskName />
       <RequestAlert />
       <MonthAlert />
@@ -92,5 +95,6 @@ export function start(root: HTMLElement) {
   // Просимо браузер не видаляти дані, коли бракує місця
   void navigator.storage?.persist?.()
   startSync()
+  watchStrip()
   createRoot(root).render(<StrictMode><BrowserRouter basename={BASE}><ToastProvider><Root /></ToastProvider></BrowserRouter></StrictMode>)
 }

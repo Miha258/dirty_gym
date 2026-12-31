@@ -37,18 +37,19 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   useEffect(() => {
     const d = ref.current!
     if (!d.open) d.showModal()
-    d.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    // Інакше фокус стає на хрестик, і iPhone малює навколо нього рамку
+    ;(d.querySelector<HTMLElement>('[data-autofocus]') ?? d).focus()
     return () => d.close()
   }, [])
   return (
-    <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => e.target === ref.current && onClose()}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-lg max-h-[88dvh] rounded-t-3xl bg-surface text-ink p-0 backdrop:bg-black/60 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:rounded-3xl">
+    <dialog ref={ref} tabIndex={-1} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => e.target === ref.current && onClose()}
+      className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-lg max-h-[88dvh] rounded-t-3xl bg-surface text-ink p-0 outline-none backdrop:bg-black/60 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:rounded-3xl">
       <div className="flex max-h-[88dvh] flex-col">
         <div className="flex items-center justify-between gap-3 pl-5 pr-2 pt-2">
           <h2 className="h2">{title}</h2>
           <button type="button" className="grid size-12 place-items-center text-muted" aria-label="Закрити" onClick={onClose}><Icon name="close" /></button>
         </div>
-        <div className="overflow-y-auto px-5 pt-1 pb-[max(20px,env(safe-area-inset-bottom))]">{children}</div>
+        <div className="overflow-y-auto px-5 pt-1 pb-[max(20px,var(--safe-bottom))]">{children}</div>
       </div>
     </dialog>
   )

@@ -32,8 +32,9 @@ test('посилання → заявка → вікно в іншого → д�
   await b.goto(`/app/bros#add=${code}`)
   await expect(b.getByRole('dialog', { name: 'Додати Міша в братву?' })).toBeVisible()
   expect(b.url()).not.toContain(code)
-  await b.getByRole('button', { name: 'Додати', exact: true }).click()
-  await expect(b.getByText('Чекають на відповідь')).toBeVisible()
+  await b.getByRole('button', { name: 'Надіслати заявку' }).click()
+  await expect(b.getByText('Заявку надіслано. Міша має її прийняти')).toBeVisible()
+  await expect(b.getByText('Ще не прийняли твою заявку')).toBeVisible()
 
   // Міша на іншому екрані, вікно з'являється саме
   await a.getByRole('link', { name: 'Історія' }).click()

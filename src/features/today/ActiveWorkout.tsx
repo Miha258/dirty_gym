@@ -138,7 +138,7 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
   const hours = (Date.now() - new Date(workout.started_at).getTime()) / 3_600_000
 
   return (
-    <main className="pt-safe mx-auto max-w-lg pb-[calc(292px+env(safe-area-inset-bottom))]">
+    <main className="pt-safe mx-auto max-w-lg pb-[calc(292px+var(--safe-bottom))]">
       <header className="flex min-h-12 items-center justify-between gap-3 px-4">
         <h1 className="truncate text-[20px] font-bold">{workout.name}</h1>
         <button type="button" className="min-h-12 flex-none font-semibold text-accent-text" onClick={() => setOpen({ name: 'finish' })}>Завершити</button>
@@ -169,7 +169,7 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
           <button type="button" className="btn btn-main mt-4" onClick={() => setOpen({ name: 'pick' })}><Icon name="plus" />Додати вправу</button></div></div>
       )}
 
-      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-10 border-t border-line bg-page">
+      <div className="fixed inset-x-0 bottom-[calc(60px+var(--safe-bottom))] z-10 border-t border-line bg-page">
         <div className="mx-auto max-w-lg px-3 pt-2 pb-3">
           {current && ex && plan && rec && (
             <Dock key={`${current.id}:${today.length}:${rec.weight}`} exercise={ex} plan={plan} rec={rec} sets={today} heard={heard} onMic={startVoice}
