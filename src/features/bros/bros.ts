@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { BASE } from '../../base.ts'
-import type { LoadType } from '../../domain/types.ts'
 import { api, ApiError } from '../../sync/api.ts'
+import type { Post } from '../dirt/dirt.ts'
 import { attempt, syncNow } from '../../sync/service.ts'
 
 export interface Bro { id: string; name: string; gym_since: string | null }
@@ -10,10 +10,9 @@ export interface Lift { name: string; from: number; to: number }
 export interface MonthPost { month: string; weight_from: number | null; weight_to: number | null; workouts: number; lifts: Lift[]; created_at: string }
 export interface Person extends Bro { me: boolean; month: { workouts: number; tonnage: number; last_at: string | null }; lifts: { name: string; e1rm: number }[]; post: MonthPost | null }
 export interface Row { id: string; name: string; me: boolean; workouts: number; tonnage: number }
-export interface FeedExercise { name: string; load_type: LoadType; sets: number; weight: number; reps: number; record: { from: number; to: number } | null }
 interface FeedBase { key: string; at: string; user_id: string; name: string; me: boolean }
 export type FeedItem = FeedBase & (
-  | { kind: 'workout'; data: { name: string; minutes: number; sets: number; tonnage: number; exercises: FeedExercise[] } }
+  | { kind: 'photo'; data: Omit<Post, 'author' | 'mine'> }
   | { kind: 'month'; data: Omit<MonthPost, 'created_at'> })
 export interface Near { id: string; name: string; status: 'none' | 'sent' | 'incoming' | 'accepted' }
 

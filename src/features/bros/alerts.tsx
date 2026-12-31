@@ -29,7 +29,7 @@ export function RequestAlert() {
     </Sheet>
   )
 }
-export const SHARED = 'Братва бачить, коли ти в залі, і кожне завершене тренування: вправи, ваги, рекорди. Вагу тіла — лише якщо опублікуєш її в прогресі за місяць.'
+export const SHARED = 'Братва бачить, коли ти в залі, скільки ти тренуєшся, твої найкращі силові та пости в «Грязі». Вагу тіла — лише якщо опублікуєш її в прогресі за місяць.'
 
 export function NameSheet({ value = '', onClose }: { value?: string; onClose: () => void }) {
   const [name, setName] = useState(value)

@@ -22,15 +22,12 @@ export class AccountController {
     })
     const { rows } = await this.db.pool.query('select email, name, created_at from users where id = $1', [user.id])
     const { rows: board } = await this.db.pool.query('select nickname, consented_at from leaderboard_profiles where user_id = $1', [user.id])
-    const { rows: groups } = await this.db.pool.query(
-      `select g.name, m.nickname, m.joined_at, m.share_training,
-         (select coalesce(jsonb_agg(jsonb_build_object('name', d.name, 'created_at', d.created_at, 'photo', '/api/dumbbell-groups/' || g.id || '/dumbbells/' || d.id || '/photo') order by d.created_at), '[]') from group_dumbbells d where d.group_id = g.id and d.user_id = $1) as dumbbells,
-         (select coalesce(jsonb_agg(jsonb_build_object('dumbbell', d.name, 'score', s.score)), '[]') from group_dumbbell_scores s join group_dumbbells d on d.id = s.dumbbell_id where s.group_id = g.id and s.user_id = $1) as scores
-       from dumbbell_group_members m join dumbbell_groups g on g.id = m.group_id where m.user_id = $1 order by m.joined_at`, [user.id])
     const { rows: friends } = await this.db.pool.query('select u.name, b.status, b.requested_by = $1 as requested_by_me, b.updated_at from bros b join users u on u.id = b.bro_id where b.user_id = $1', [user.id])
     const { rows: posts } = await this.db.pool.query('select month::text, weight_from, weight_to, workouts, lifts, created_at from month_posts where user_id = $1 order by month', [user.id])
+    const { rows: dirt } = await this.db.pool.query(`select name, author_score, author_comment, created_at, '/api/dirt/' || id || '/photo' as photo from dirt_posts where user_id = $1 order by created_at`, [user.id])
+    const { rows: scores } = await this.db.pool.query('select d.name as post, s.score, s.comment from dirt_scores s join dirt_posts d on d.id = s.post_id where s.user_id = $1', [user.id])
     res.set('Content-Disposition', 'attachment; filename="trenuvannia.json"')
-    return { app: 'gym-tracker', version: 1, exported_at: new Date().toISOString(), account: { ...rows[0], leaderboard: board[0] ?? null, dumbbell_groups: groups, friends, month_posts: posts }, data }
+    return { app: 'gym-tracker', version: 1, exported_at: new Date().toISOString(), account: { ...rows[0], leaderboard: board[0] ?? null, friends, month_posts: posts, dirt_posts: dirt, dirt_scores: scores }, data }
   }
 
   /** Видаляє все каскадом. З резервних копій дані зникають, коли мине строк їх зберігання. */

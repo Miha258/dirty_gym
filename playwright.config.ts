@@ -2,14 +2,14 @@ import { defineConfig, devices } from '@playwright/test'
 
 /**
  * Два режими. Без E2E_URL: додаток без сервера, ніби людина вже входила й зараз без мережі.
- * E2E_URL=http://localhost:3100: справжній сервер (docker compose up), вхід, братва й групи.
+ * E2E_URL=http://localhost:3100: справжній сервер (docker compose up), вхід і братва.
  */
 const url = process.env.E2E_URL
 const local = [{ name: 'account', value: JSON.stringify({ id: 'local', email: 'local@example.com' }) }]
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: url ? /(cloud|groups|bros|nomail)\.spec\.ts/ : /(workout|voice|screens|dumbbells|install|landing)\.spec\.ts/,
+  testMatch: url ? /(cloud|bros|nomail)\.spec\.ts/ : /(workout|voice|screens|dirt|install|landing)\.spec\.ts/,
   fullyParallel: true,
   workers: 4,
   timeout: 20_000,

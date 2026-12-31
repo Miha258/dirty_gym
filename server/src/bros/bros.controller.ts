@@ -4,6 +4,7 @@ import { RateLimit, tooMany } from '../auth/rate-limit.js'
 import { type AuthUser, CurrentUser, SessionGuard } from '../auth/session.js'
 import { Db, type Tx } from '../common/db.js'
 import * as v from '../common/validate.js'
+import { COMMENTS } from './dirt.controller.js'
 import { notify } from '../push/send.js'
 
 const MAX_BROS = 200
@@ -171,14 +172,30 @@ export class BrosController {
     return { ...who.rows[0], me: id === user.id, month: month.rows[0], lifts: lifts.rows, post: post.rows[0] ?? null }
   }
 
-  /** Стрічка «Грязь». before — позначка останньої отриманої події */
+  /**
+   * Стрічка «Грязь»: фото-пости й підсумки місяця, якими людина поділилась сама. Тренувань тут немає.
+   * before — позначка останньої отриманої події; photos=1 надсилає додаток, який уміє показувати фото.
+   */
   @Get('feed')
-  async feed(@CurrentUser() user: AuthUser, @Query('before') before: unknown) {
+  async feed(@CurrentUser() user: AuthUser, @Query('before') before: unknown, @Query('photos') photos: unknown) {
     const cursor = before === undefined ? null : typeof before === 'string' ? /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)\|([\w:-]{1,200})$/.exec(before) : v.bad('before')
     if (before !== undefined && (!cursor || Number.isNaN(Date.parse(cursor[1])))) v.bad('before')
     const { rows } = await this.db.pool.query<{ key: string; at: Date }>(
-      `select f.kind, f.key, f.at, u.id as user_id, ${NAME} as name, u.id = $1 as me, f.data from bro_feed($1, $2, $3, $4) f join users u on u.id = f.user_id order by f.at desc, f.key desc`,
-      [user.id, cursor?.[1] ?? null, cursor?.[2] ?? null, FEED_PAGE])
+      `with people as (
+         select $1::uuid as user_id union select bro_id from bros where user_id = $1 and status = 'accepted'
+       ), page as (
+         select * from (
+           select 'photo' as kind, 'p:' || d.id as key, d.user_id, date_trunc('milliseconds', d.created_at) as at, d.id as post, null::date as month from people join dirt_posts d using (user_id) where $5
+           union all
+           select 'month', 'm:' || m.user_id || ':' || m.month, m.user_id, date_trunc('milliseconds', m.created_at), null, m.month from people join month_posts m using (user_id)
+         ) e where $2::timestamptz is null or (e.at, e.key) < ($2, $3::text) order by e.at desc, e.key desc limit $4
+       )
+       select f.kind, f.key, f.at, u.id as user_id, ${NAME} as name, u.id = $1 as me, case f.kind
+         when 'photo' then (select jsonb_build_object('id', d.id, 'name', d.name, 'author_score', d.author_score, 'author_comment', d.author_comment, 'comments', ${COMMENTS}, 'votes', count(s.score), 'average', coalesce(avg(s.score), 0)::float8, 'my_score', max(s.score) filter (where s.user_id = $1)) from dirt_posts d left join dirt_scores s on s.post_id = d.id where d.id = f.post group by d.id)
+         else (select jsonb_build_object('month', m.month, 'weight_from', m.weight_from, 'weight_to', m.weight_to, 'workouts', m.workouts, 'lifts', m.lifts) from month_posts m where m.user_id = f.user_id and m.month = f.month)
+       end as data
+       from page f join users u on u.id = f.user_id order by f.at desc, f.key desc`,
+      [user.id, cursor?.[1] ?? null, cursor?.[2] ?? null, FEED_PAGE, photos === '1'])
     const last = rows.at(-1)
     return { items: rows, next: rows.length === FEED_PAGE && last ? `${last.at.toISOString()}|${last.key}` : null }
   }

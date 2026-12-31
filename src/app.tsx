@@ -7,7 +7,6 @@ import { AskName, RequestAlert } from './features/bros/alerts.tsx'
 import { pendingBro, takeBroFromLink, useBros, watchBros } from './features/bros/bros.ts'
 import { MonthAlert } from './features/bros/MonthSheet.tsx'
 import { refreshPush } from './features/bros/push.tsx'
-import { pendingCode, takeCodeFromLink } from './features/dumbbells/groups.ts'
 import { TodayPage } from './features/today/TodayPage.tsx'
 import { startSync, useSync } from './sync/service.ts'
 import { InstallOffer } from './ui/install.tsx'
@@ -22,7 +21,7 @@ const HistoryPage = lazy(() => import('./features/history/HistoryPage.tsx').then
 const WorkoutPage = lazy(() => import('./features/history/HistoryPage.tsx').then((m) => ({ default: m.WorkoutPage })))
 const MorePage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.MorePage })))
 const TemplatesPage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.TemplatesPage })))
-const DumbbellsPage = lazy(() => import('./features/dumbbells/DumbbellsPage.tsx').then((m) => ({ default: m.DumbbellsPage })))
+const DirtPage = lazy(() => import('./features/dirt/DirtPage.tsx').then((m) => ({ default: m.DirtPage })))
 const FeedPage = lazy(() => import('./features/bros/FeedPage.tsx').then((m) => ({ default: m.FeedPage })))
 const BrosPage = lazy(() => import('./features/bros/BrosPage.tsx').then((m) => ({ default: m.BrosPage })))
 const ExercisesPage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.ExercisesPage })))
@@ -40,7 +39,6 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
     void refreshPush()
     // Запрошення, відкрите до входу, чекало на акаунт
     if (pendingBro()) void navigate('/bros', { replace: true })
-    else if (pendingCode()) void navigate('/dumbbells', { replace: true })
     // Адреси сповіщень повні (/app/…), а маршрути всередині додатка — без /app
     return watchBros((url) => void navigate((url.startsWith(BASE) ? url.slice(BASE.length) : url) || '/'))
   // Лише один раз після входу
@@ -58,7 +56,7 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
           <Route path="/more/templates" element={<TemplatesPage />} />
           <Route path="/more/exercises" element={<ExercisesPage />} />
           <Route path="/feed" element={<FeedPage />} />
-          <Route path="/dumbbells" element={<DumbbellsPage />} />
+          <Route path="/dumbbells" element={<DirtPage />} />
           <Route path="/bros" element={<BrosPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -91,7 +89,6 @@ function Root() {
 export function start(root: HTMLElement) {
   // Код запрошення ховаємо до перемальовування: вхід може змінити адресу
   takeBroFromLink()
-  takeCodeFromLink()
   // Просимо браузер не видаляти дані, коли бракує місця
   void navigator.storage?.persist?.()
   startSync()

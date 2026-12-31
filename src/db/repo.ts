@@ -160,17 +160,9 @@ export async function saveMeasurements(values: Partial<Record<Measure, number | 
 }
 export const removeMeasurements = (day: string) => remove('measurements', day)
 
-// ── Гантелі ───────────────────────────────────────────────
+// ── Фото старих версій ────────────────────────────────────
+/** Раніше особистий рейтинг лежав лише на пристрої. Нових записів немає, старі можна показати братві або видалити. */
 export const dumbbells = () => db.dumbbells.toArray()
-export async function addDumbbell(f: { name: string; photo: string; score: number }) {
-  const at = new Date().toISOString()
-  await db.dumbbells.add({ id: uid(), name: f.name.trim() || 'Гантеля', photo: f.photo, scores: [f.score], created_at: at, updated_at: at })
-}
-const setScores = (id: string, change: (scores: number[]) => number[]) =>
-  db.dumbbells.where('id').equals(id).modify((r) => { r.scores = change(r.scores); r.updated_at = new Date().toISOString() })
-export const rateDumbbell = (id: string, score: number) => setScores(id, (s) => [...s, score])
-/** Першу оцінку лишаємо: гантеля без оцінок не має місця в рейтингу */
-export const undoDumbbellScore = (id: string) => setScores(id, (s) => (s.length > 1 ? s.slice(0, -1) : s))
 export const removeDumbbell = (id: string) => db.dumbbells.delete(id)
 
 const isDumbbell = (r: DumbbellRow) =>

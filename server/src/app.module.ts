@@ -5,13 +5,14 @@ import { AuthService } from './auth/auth.service.js'
 import { AuthIpLimit, RateLimit } from './auth/rate-limit.js'
 import { SessionGuard, Sessions } from './auth/session.js'
 import { BrosController } from './bros/bros.controller.js'
+import { DirtController } from './bros/dirt.controller.js'
 import { PushController } from './push/push.controller.js'
 import { GoogleController } from './auth/google.controller.js'
 import { DbModule } from './common/db.js'
-import { DumbbellsController } from './dumbbells/dumbbells.controller.js'
 import { HealthController } from './common/health.controller.js'
 import { LeaderboardController } from './leaderboard/leaderboard.controller.js'
 import { LeaderboardQueue } from './leaderboard/queue.js'
+import { PhotoFiles } from './photos/files.js'
 import { PhotoStorage } from './photos/storage.js'
 import { SyncController } from './sync/sync.controller.js'
 import { SyncService } from './sync/sync.service.js'
@@ -24,10 +25,10 @@ class LeaderboardModule {}
 class SyncModule {}
 @Module({ imports: [AuthModule], controllers: [AccountController] })
 class AccountModule {}
-@Module({ imports: [AuthModule], controllers: [DumbbellsController], providers: [PhotoStorage] })
-class DumbbellsModule {}
-@Module({ imports: [AuthModule], controllers: [BrosController, PushController] })
+@Module({ providers: [PhotoStorage, PhotoFiles], exports: [PhotoFiles] })
+class PhotosModule {}
+@Module({ imports: [AuthModule, PhotosModule], controllers: [BrosController, DirtController, PushController] })
 class BrosModule {}
 
-@Module({ imports: [DbModule, AuthModule, SyncModule, LeaderboardModule, AccountModule, DumbbellsModule, BrosModule], controllers: [HealthController] })
+@Module({ imports: [DbModule, AuthModule, SyncModule, LeaderboardModule, AccountModule, BrosModule], controllers: [HealthController] })
 export class AppModule {}

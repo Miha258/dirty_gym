@@ -26,7 +26,7 @@ export function runOne(db: Db): Promise<boolean> {
         case 'mail.exists': await sendExists((job.payload as Jobs['mail.exists']).email); break
         case 'photo.delete': {
           const { key } = job.payload as Jobs['photo.delete']
-          if (!(await tx.query('select 1 from group_dumbbells where photo_key = $1', [key])).rowCount) await photos.delete(key)
+          if (!(await tx.query('select 1 from dirt_posts where photo_key = $1', [key])).rowCount) await photos.delete(key)
           break
         }
         case 'push.send': await sendPush(tx, job.payload as Jobs['push.send']); break

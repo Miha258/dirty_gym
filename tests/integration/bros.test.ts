@@ -1,5 +1,6 @@
-import { createDecipheriv, createECDH, createHash, createHmac, randomBytes, type ECDH } from 'node:crypto'
+import { createDecipheriv, createECDH, createHash, createHmac, randomBytes, randomUUID, type ECDH } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
+import { AwsClient } from 'aws4fetch'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { API, asApi, Client, owner, PASSWORD, quickUser, sleep, uniqueEmail, until } from './helpers.ts'
 
@@ -173,45 +174,120 @@ describe.skipIf(!API)('братва', () => {
     expect((await a.call('GET', `${B}/people/${b.id}`)).post).toBeNull()
   })
 
-  it('стрічка: тренування й підсумки друзів, рекорди, сторінки; без ваги тіла й чужих', async () => {
+  const JPEG = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]).toString('base64')}`
+  const D = '/api/dirt'
+  const post = async (c: Client, name: string, author_score?: number): Promise<string> => (await c.call('POST', D, { id: randomUUID(), name, photo: JPEG, author_score })).id
+
+  it('грязнульки: бачить братва, кожен оцінює раз, автор своє не оцінює', async () => {
+    const [a, b, c, x] = await Promise.all(['Міша', 'Петро', 'Оля', 'Чужий'].map(person))
+    await befriend(a, b); await befriend(a, c)
+    const id = await post(a, 'Тако', 10)
+    const mine = async (u: Client) => (await u.call('GET', D)).posts
+    expect(await mine(a)).toMatchObject([{ id, name: 'Тако', author: 'Міша', mine: true, votes: 0, average: 0, author_score: 10, my_score: null }])
+    const own = await a.raw('PUT', `${D}/${id}/score`, { score: 10 })
+    expect([own.status, await own.text()]).toEqual([403, expect.stringContaining('оцінюють інші')])
+    // Скільки не тисни, голос один, і діє останній
+    for (const score of [1, 2, 9]) await b.call('PUT', `${D}/${id}/score`, { score })
+    await Promise.all(Array.from({ length: 5 }, () => c.call('PUT', `${D}/${id}/score`, { score: 6 })))
+    expect(await mine(b)).toMatchObject([{ mine: false, votes: 2, average: 7.5, author_score: 10, my_score: 9 }])
+    expect(await mine(a)).toMatchObject([{ votes: 2, average: 7.5, my_score: null }])
+    for (const score of [11, -1, 5.5, '5', null]) expect(await status(b, 'PUT', `${D}/${id}/score`, { score }), String(score)).toBe(400)
+    const photo = await b.raw('GET', `${D}/${id}/photo`)
+    expect([photo.status, photo.headers.get('content-type')]).toEqual([200, 'image/jpeg'])
+    // Чужий і друг друга не бачать нічого
+    expect(await mine(x)).toEqual([])
+    const other = await post(b, 'Гиря')
+    expect((await mine(c)).map((p: any) => p.id), 'Оля не дружить із Петром').toEqual([id])
+    for (const [m, p] of [['GET', `${other}/photo`], ['PUT', `${other}/score`], ['DELETE', other]]) for (const u of [x, c]) expect(await status(u, m, `${D}/${p}`, m === 'PUT' ? { score: 0 } : undefined), `${m} ${p}`).toBe(404)
+    expect(await status(b, 'DELETE', `${D}/${id}`)).toBe(403)
+    expect((await b.call('GET', '/api/account/export')).account).toMatchObject({ dirt_posts: [{ name: 'Гиря', author_score: null }], dirt_scores: [{ post: 'Тако', score: 9 }] })
+    // Більше не друзі: фото зникає
+    await a.call('DELETE', `${B}/${b.id}`)
+    expect(await status(b, 'GET', `${D}/${id}/photo`)).toBe(404)
+    await a.call('DELETE', `${D}/${id}`)
+    expect(await mine(a)).toEqual([])
+  })
+
+  it('грязнульки: коментар лише до своєї оцінки, бачать усі, хто бачить фото', async () => {
+    const [a, b, c, x] = await Promise.all(['Міша', 'Петро', 'Оля', 'Чужий'].map(person))
+    await befriend(a, b); await befriend(a, c)
+    const add = (over: object) => a.raw('POST', D, { id: randomUUID(), name: 'Тако', photo: JPEG, ...over })
+    expect((await add({ author_comment: 'без оцінки' })).status).toBe(400)
+    const { id } = await (await add({ author_score: 10, author_comment: ' Соус\n тече\u0000 ' })).json() as { id: string }
+    const rate = (u: Client, score: number, comment?: unknown) => status(u, 'PUT', `${D}/${id}/score`, { score, comment })
+    expect(await rate(b, 4, 'Мало м’яса')).toBe(204)
+    expect(await rate(c, 7, '<b>Норм</b>')).toBe(204)
+    const seen = async (u: Client) => (await u.call('GET', D)).posts[0]
+    const [petro, olya] = [{ name: 'Петро', score: 4, comment: 'Мало м’яса' }, { name: 'Оля', score: 7, comment: '<b>Норм</b>' }]
+    expect(await seen(a)).toMatchObject({ author_comment: 'Соус тече', votes: 2, average: 5.5, comments: [{ ...olya, me: false }, { ...petro, me: false }] })
+    expect((await seen(b)).comments).toEqual([{ ...olya, me: false }, { ...petro, me: true }])
+    expect((await b.call('GET', `${B}/feed?photos=1`)).items[0].data).toMatchObject({ author_comment: 'Соус тече', votes: 2, comments: [{ me: false }, { me: true }] })
+    // Нова оцінка замінює й коментар, порожній його прибирає
+    await rate(b, 9, 'Розкуштував')
+    expect((await seen(a)).comments).toMatchObject([{ name: 'Петро', score: 9, comment: 'Розкуштував' }, { name: 'Оля' }])
+    await rate(b, 9, '  ')
+    expect(await seen(a)).toMatchObject({ votes: 2, comments: [{ name: 'Оля' }] })
+    for (const bad of ['x'.repeat(201), 5, {}]) expect(await rate(b, 1, bad), String(bad)).toBe(400)
+    expect(await rate(b, 9, 'x'.repeat(200))).toBe(204)
+    expect(await rate(a, 9, 'сам собі')).toBe(403)
+    expect(await rate(x, 9, 'чужий')).toBe(404)
+    expect((await c.call('GET', '/api/account/export')).account.dirt_scores).toEqual([{ post: 'Тако', score: 7, comment: '<b>Норм</b>' }])
+  })
+
+  it('грязнульки: повтор не дублює, погане відхиляється, файл зникає разом із постом', async () => {
+    const a = await person('Міша')
+    const id = randomUUID()
+    const again = await Promise.all(Array.from({ length: 4 }, () => a.raw('POST', D, { id, name: 'Х', photo: JPEG })))
+    expect(again.map((r) => r.status)).toEqual([200, 200, 200, 200])
+    expect((await a.call('GET', D)).posts).toHaveLength(1)
+    expect(await status(await person('Петро'), 'POST', D, { id, name: 'Х', photo: JPEG }), 'чужий id').toBe(409)
+    for (const bad of [{ id: 'x' }, { name: ' ' }, { name: 'x'.repeat(61) }, { photo: 'https://example.com/a.jpg' }, { author_score: 11 }, { author_score: '5' },
+      { photo: JPEG.replace('jpeg', 'svg+xml') }, { photo: `data:image/jpeg;base64,${Buffer.from('<svg onload=alert(1)>').toString('base64')}` }, { photo: JPEG.replace(/=*$/, '') + 'A'.repeat(600_000) }]) expect(await status(a, 'POST', D, { id: randomUUID(), name: 'Х', photo: JPEG, ...bad })).toBe(400)
+    const key = (await owner.query('select photo_key from dirt_posts where id = $1', [id])).rows[0].photo_key
+    const s3 = new AwsClient({ accessKeyId: 'local-key', secretAccessKey: 'local-secret', service: 's3', region: 'us-east-1' })
+    const file = async () => (await s3.fetch(`http://localhost:39000/photos/${key}`)).status
+    const job = async () => (await owner.query('select 1 from outbox where dedupe_key = $1', [`photo:${key}`])).rowCount
+    // Настав час прибирання, але фото ще потрібне
+    await owner.query('update outbox set run_at = now() where dedupe_key = $1', [`photo:${key}`])
+    await until(job, (n) => !n)
+    expect(await file()).toBe(200)
+    await a.call('DELETE', `${D}/${id}`)
+    await until(job, (n) => !n)
+    expect(await file()).toBe(404)
+    await owner.query('insert into dirt_posts (id, user_id, name, photo_key) select gen_random_uuid(), $1, $2, gen_random_uuid() from generate_series(1, 99)', [a.id, 'x'])
+    const last = await Promise.all(Array.from({ length: 3 }, () => a.raw('POST', D, { id: randomUUID(), name: 'Х', photo: JPEG })))
+    expect(last.map((r) => r.status).sort(), 'до 100 фото').toEqual([200, 409, 409])
+  })
+
+  it('стрічка: грязнульки й підсумки місяця від себе та друзів, без тренувань; сторінки', async () => {
     const [a, b, x] = await Promise.all(['Міша', 'Петро', 'Чужий'].map(person))
     await befriend(a, b)
-    const now = Date.now()
-    const iso = (t: number) => new Date(t).toISOString()
-    const push = (c: Client, table: string, rows: object[]) => c.call('POST', '/api/sync/push', { table, rows })
-    const workout = (id: string, d: number, extra = {}) => ({ id, name: `Тр ${id}`, started_at: iso(now - d * day - 3_600_000), finished_at: iso(now - d * day), updated_at: iso(now), deleted_at: null, ...extra })
-    const set = (id: string, workout_id: string, exercise_id: string, weight: number, reps: number, d: number, extra = {}) =>
-      ({ id, workout_id, workout_exercise_id: 'we', exercise_id, position: 0, weight, reps, is_warmup: false, bodyweight: null, created_at: iso(now - d * day - 1_800_000), updated_at: iso(now), deleted_at: null, ...extra })
-    await push(b, 'workouts', [workout('old', 70), workout('w1', 5), workout('w2', 1), workout('open', 0, { finished_at: null }), workout('gone', 0, { deleted_at: iso(now) }), workout('empty', 0), workout('future', -5)])
-    await push(b, 'sets', [set('0', 'old', 'bench-press', 60, 5, 70), set('1', 'w1', 'bench-press', 90, 1, 5), set('2', 'w2', 'bench-press', 100, 1, 1), set('3', 'w2', 'bench-press', 40, 10, 1, { is_warmup: true }),
-      set('4', 'w2', 'pull-up', 10, 6, 1, { bodyweight: 83.4 }), set('5', 'w2', 'pull-up', 0, 12, 1, { bodyweight: 83.4 }), set('6', 'open', 'bench-press', 200, 1, 0), set('7', 'gone', 'bench-press', 200, 1, 0), set('8', 'future', 'bench-press', 200, 1, -5)])
-    await push(x, 'workouts', [workout('w', 0)]); await push(x, 'sets', [set('1', 'w', 'bench-press', 50, 5, 0)])
+    const at = new Date().toISOString()
+    await b.call('POST', '/api/sync/push', { table: 'workouts', rows: [{ id: 'w', name: 'Спина', started_at: at, finished_at: at, updated_at: at, deleted_at: null }] })
+    await b.call('POST', '/api/sync/push', { table: 'sets', rows: [{ id: 's', workout_id: 'w', workout_exercise_id: 'e', exercise_id: 'squat', position: 0, weight: 100, reps: 5, is_warmup: false, bodyweight: null, created_at: at, updated_at: at, deleted_at: null }] })
     await b.call('PUT', `${B}/month`, { weight_from: null, weight_to: null, workouts: 2, lifts: [] })
-    const feed = await a.call('GET', `${B}/feed`)
+    const id = await post(b, 'Тако')
+    await post(x, 'Чуже')
+    await a.call('PUT', `${D}/${id}/score`, { score: 8 })
+    const feed = await a.call('GET', `${B}/feed?photos=1`)
     expect(feed.next).toBeNull()
+    expect(feed.items).toHaveLength(2)
     expect(feed.items).toMatchObject([
-      { kind: 'month', name: 'Петро', me: false, user_id: b.id, data: { workouts: 2, lifts: [], weight_to: null } },
-      { kind: 'workout', at: iso(now - day), data: { name: 'Тр w2', minutes: 60, sets: 3, tonnage: 100 } },
-      { kind: 'workout', data: { name: 'Тр w1', exercises: [{ name: 'Жим лежачи', record: { from: 70, to: 90 } }] } },
+      { kind: 'photo', name: 'Петро', me: false, user_id: b.id, data: { id, name: 'Тако', votes: 1, average: 8, author_score: null, my_score: 8 } },
+      { kind: 'month', name: 'Петро', data: { workouts: 2, lifts: [], weight_to: null } },
     ])
-    expect(feed.items[1].data.exercises).toHaveLength(2)
-    expect(feed.items[1].data.exercises).toEqual(expect.arrayContaining([
-      { name: 'Жим лежачи', load_type: 'external', sets: 1, weight: 100, reps: 1, record: { from: 90, to: 100 } },
-      expect.objectContaining({ load_type: 'bodyweight', sets: 2, weight: 10, reps: 6, record: null }),
-    ]))
-    expect(JSON.stringify(feed), 'вага тіла не видна').not.toContain('83.4')
-    expect((await b.call('GET', `${B}/feed`)).items[0]).toMatchObject({ me: true })
+    expect((await a.call('GET', `${B}/feed`)).items.map((i: any) => i.kind), 'стара версія додатка фото не знає').toEqual(['month'])
+    expect((await b.call('GET', `${B}/feed?photos=1`)).items[0]).toMatchObject({ me: true, data: { my_score: null } })
     expect((await b.call('GET', B)).me.posted_at).toBeTruthy()
 
-    await push(a, 'workouts', Array.from({ length: 45 }, (_, i) => workout(`p${i}`, i / 10, { finished_at: iso(now - Math.floor(i / 3) * 60_000) })))
-    await push(a, 'sets', Array.from({ length: 45 }, (_, i) => set(`p${i}`, `p${i}`, 'squat', 100, 5, 0)))
+    await owner.query(`insert into dirt_posts (id, user_id, name, photo_key, created_at) select gen_random_uuid(), $1, 'n', gen_random_uuid(), now() - make_interval(mins => i / 3) from generate_series(1, 45) i`, [a.id])
     const keys: string[] = []
     let next: string | null = ''
-    while (next !== null) { const p: any = await a.call('GET', `${B}/feed${next && `?${new URLSearchParams({ before: next })}`}`); keys.push(...p.items.map((i: any) => i.key)); next = p.next }
-    expect([keys.length, new Set(keys).size], 'однаковий час не губить і не дублює події').toEqual([48, 48])
-    for (const bad of ['x', '2026-99-99T00:00:00.000Z|w', `${iso(now)}|'`]) expect(await status(a, 'GET', `${B}/feed?${new URLSearchParams({ before: bad })}`), bad).toBe(400)
+    while (next !== null) { const p: any = await a.call('GET', `${B}/feed?${new URLSearchParams({ photos: '1', ...(next && { before: next }) })}`); keys.push(...p.items.map((i: any) => i.key)); next = p.next }
+    expect([keys.length, new Set(keys).size], 'однаковий час не губить і не дублює події').toEqual([47, 47])
+    for (const bad of ['x', '2026-99-99T00:00:00.000Z|w', `${at}|'`]) expect(await status(a, 'GET', `${B}/feed?${new URLSearchParams({ before: bad })}`), bad).toBe(400)
     await a.call('DELETE', `${B}/${b.id}`)
-    expect((await b.call('GET', `${B}/feed`)).items.every((i: any) => i.me)).toBe(true)
+    expect((await b.call('GET', `${B}/feed?photos=1`)).items.every((i: any) => i.me)).toBe(true)
   })
 
   it('кінець місяця: нагадуємо раз і лише тим, кому є що показати й кому', async () => {
@@ -238,7 +314,7 @@ describe.skipIf(!API)('братва', () => {
 
   it('без сесії все закрито; погані імена не проходять', async () => {
     const anon = new Client()
-    for (const [m, p] of [['GET', B], ['GET', `${B}/dashboard`], ['GET', `${B}/feed`], ['PUT', '/api/push'], ['POST', `${B}/nearby`], ['PUT', `${B}/gym`]]) expect(await status(anon, m, p, m === 'GET' ? undefined : {}), p).toBe(401)
+    for (const [m, p] of [['GET', B], ['GET', `${B}/dashboard`], ['GET', `${B}/feed`], ['GET', D], ['POST', D], ['PUT', '/api/push'], ['POST', `${B}/nearby`], ['PUT', `${B}/gym`]]) expect(await status(anon, m, p, m === 'GET' ? undefined : {}), p).toBe(401)
     const a = await quickUser()
     expect((await a.call('GET', B)).me.name).toBeNull()
     for (const name of ['', 'я', 'x'.repeat(31), '<b>Міша</b>', '...', 5]) expect(await status(a, 'PUT', `${B}/me`, { name }), String(name)).toBe(400)
