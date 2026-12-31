@@ -33,7 +33,7 @@ test('спільний рейтинг: створити, запросити, о�
   await a.goto('/app/more')
   await expect(a.getByText(/Синхронізовано о/)).toBeVisible()
   await a.getByRole('link', { name: 'Грязь' }).click()
-  await a.getByRole('button', { name: 'Гантелі' }).click()
+  await a.getByRole('button', { name: 'Грязнульки' }).click()
   await a.getByRole('button', { name: 'Група', exact: true }).click()
   await a.getByLabel('Назва групи').fill('Зал на Подолі')
   await a.getByLabel('Псевдонім').fill('Капітан')

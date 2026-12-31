@@ -28,7 +28,7 @@ export function BrosPage() {
   const share = async () => {
     const url = broLink(data!.me.code)
     if (navigator.share) return void navigator.share({ title: 'Dirty Gym', text: 'Додавай мене в братву в Dirty Gym', url }).catch(() => {})
-    try { await navigator.clipboard.writeText(url); toast({ text: 'Посилання скопійовано' }) } catch { prompt('Твоє посилання', url) }
+    try { await navigator.clipboard.writeText(url); toast({ text: 'Посилання скопійовано. Надішли його другу' }) } catch { prompt('Твоє посилання', url) }
   }
   return (
     <Page title="Братва" action={data && <button type="button" className="min-h-12 max-w-44 truncate px-2 text-muted underline underline-offset-4" aria-label="Змінити ім’я" onClick={() => setSheet('name')}>{data.me.name ?? 'Впиши ім’я'}</button>}>
@@ -36,9 +36,10 @@ export function BrosPage() {
       {!data ? !offline && <p className="py-6 text-center text-muted">Завантажую…</p> : (
         <>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-main flex-1 !px-2" onClick={() => setSheet('nearby')}><Icon name="people" size={20} />Братва поруч</button>
-            <button type="button" className="btn flex-1 !px-2" onClick={() => void share()}><Icon name="share" size={20} />Поділитися</button>
+            <button type="button" className="btn btn-main flex-1 !gap-1.5 !px-1 text-[15px] whitespace-nowrap" onClick={() => void share()}><Icon name="plus" size={20} />Додати братву</button>
+            <button type="button" className="btn flex-1 !gap-1.5 !px-1 text-[15px] whitespace-nowrap" onClick={() => setSheet('nearby')}><Icon name="people" size={20} />Братва поруч</button>
           </div>
+          <p className="text-[14px] text-muted">Надішли другу посилання-запрошення або знайди тих, хто поруч у залі.</p>
           <button type="button" className="btn w-full" onClick={() => setSheet('month')}><Icon name="progress" size={20} />Мій прогрес за місяць</button>
           <Segmented label="Розділ" value={tab} options={[['people', 'Люди'], ['dashboard', 'Дашборд']]} onChange={setTab} />
           {tab === 'dashboard' ? <Dashboard onOpen={show} /> : (
@@ -50,7 +51,7 @@ export function BrosPage() {
               {data.bros.length ? <section className="card !py-1" aria-label="Моя братва"><ul>{data.bros.map((b) => (
                 <li key={b.id} className="border-b border-line last:border-0"><button type="button" className="flex min-h-14 w-full items-center gap-3 text-left" onClick={() => show(b.id)}>
                   <Avatar name={b.name} on={!!b.gym_since} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.name}</span>{b.gym_since && <span className="text-[14px] text-good">у залі з {time(b.gym_since)}</span>}</span><span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span></button></li>))}</ul></section>
-                : <Empty title="Братви ще немає">Надішли другу посилання. Якщо ви разом у залі, обоє відкрийте «Братва поруч».</Empty>}
+                : <Empty title="Братви ще немає">Натисни «Додати братву» й надішли другу посилання. Він відкриє його, і ти отримаєш заявку.</Empty>}
               {data.outgoing.length > 0 && <section className="card !pb-1" aria-label="Надіслані заявки"><h2 className="text-[14px] text-muted">Чекають на відповідь</h2><ul>{data.outgoing.map((b) => (
                 <li key={b.id} className="flex min-h-12 items-center gap-2 border-b border-line last:border-0"><span className="min-w-0 flex-1 truncate">{b.name}</span></li>))}</ul></section>}
               <PushCard />

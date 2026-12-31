@@ -2,8 +2,8 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BASE } from './base.ts'
 import { chromeLink, embedded, install, ios, phone, snooze, useInstall } from './ui/install-state.ts'
+import { InstallSheet, Steps } from './ui/install-sheet.tsx'
 import { Icon } from './ui/kit.tsx'
-import { Steps } from './ui/steps.tsx'
 import { useUpdate } from './ui/update.ts'
 
 const FEATURES = [
@@ -30,7 +30,7 @@ function Install() {
     </div>
   )
   if (state) return <div className="space-y-3"><button type="button" className="btn btn-main !min-h-14 w-full" onClick={() => void install()}><Icon name="down" />Встановити додаток</button>{open(false)}</div>
-  if (!phone) return <div className="space-y-3">{open(true)}{waited && <p className="text-[14px] text-muted">Щоб поставити на телефон, відкрий там {location.host}.</p>}</div>
+  if (!phone) return <div className="space-y-3">{open(true)}{waited && <p className="text-[14px] text-muted">Не бачиш кнопки встановлення? Можливо, додаток уже встановлено: шукай Dirty Gym серед програм або іконку праворуч в адресному рядку Chrome. На телефоні відкрий {location.host}.</p>}</div>
   return (
     <div className="space-y-3">
       <section className="card space-y-3" aria-label="Як встановити">{waited ? <><h2 className="h2">Встанови на телефон</h2><Steps />{!ios && <p className="text-[14px] text-muted">Уже встановлено? Відкрий з іконки на головному екрані.</p>}</> : <p role="status" className="py-3 text-center text-muted">Готую встановлення…</p>}</section>
@@ -41,6 +41,9 @@ function Install() {
 
 function Landing() {
   useUpdate(true)
+  // Щойно браузер дозволив встановлення, пропонуємо самі. Системне вікно він відкриє лише після дотику.
+  const state = useInstall()
+  const [closed, setClosed] = useState(false)
   return (
     <main className="pt-safe mx-auto max-w-lg px-5 pb-12 md:grid md:min-h-dvh md:max-w-4xl md:grid-cols-[1fr_300px] md:items-center md:gap-16">
       <div>
@@ -52,6 +55,7 @@ function Landing() {
         <ul className="mt-9 space-y-5">{FEATURES.map(([icon, title, text]) => <li key={title} className="flex gap-4"><span className="mt-0.5 text-accent-text"><Icon name={icon} /></span><span><span className="h2 block">{title}</span><span className="text-muted">{text}</span></span></li>)}</ul>
       </div>
       <img src="/landing/today.webp" width="780" height="1500" alt="" className="hidden w-full rounded-[28px] border border-line md:block" />
+      {state && state !== 'done' && !embedded && !closed && <InstallSheet onClose={() => setClosed(true)} />}
     </main>
   )
 }
