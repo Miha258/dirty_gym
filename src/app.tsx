@@ -71,10 +71,11 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
       <RequestAlert />
       <MonthAlert />
       <nav aria-label="Розділи" className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page">
-        <div className="mx-auto flex h-[60px] max-w-lg">
+        <div className="relative mx-auto flex h-[60px] max-w-lg">
+          <span aria-hidden className="absolute top-0 left-0 flex w-1/6 justify-center transition-transform duration-400 ease-[var(--spring)]" style={{ transform: `translateX(${Math.max(0, TABS.findIndex(([to]) => active(to, pathname))) * 100}%)` }}><span className="h-[3px] w-8 rounded-b-full bg-accent-text" /></span>
           {TABS.map(([to, label, icon]) => (
-            <Link key={to} to={to} aria-current={active(to, pathname) ? 'page' : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted min-[400px]:text-[12px] aria-[current=page]:text-ink">
-              <span className="relative"><Icon name={icon} />{((to === '/more' && needRefresh) || (to === '/bros' && requests > 0)) && <span className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent" />}</span>{label}
+            <Link key={to} to={to} aria-current={active(to, pathname) ? 'page' : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted transition-colors min-[400px]:text-[12px] aria-[current=page]:text-ink">
+              <span className={`relative ${active(to, pathname) ? 'pop' : ''}`}><Icon name={icon} />{((to === '/more' && needRefresh) || (to === '/bros' && requests > 0)) && <span className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent" />}</span>{label}
             </Link>
           ))}
         </div>

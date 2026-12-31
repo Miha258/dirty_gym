@@ -97,6 +97,6 @@ export function MonthCard({ card, className = '', canvasRef }: { card: Card; cla
   const label = cardText(card)
   // Однаковий підпис і дати означають однакову картинку
   useEffect(() => draw(ref.current!, card), [label, card.at])
-  return <canvas ref={ref} role="img" aria-label={label} className={`rounded-2xl ${className}`} />
+  return <canvas ref={ref} role="img" aria-label={label} className={`rise rounded-2xl ${className}`} />
 }
 export const cardFile = (canvas: HTMLCanvasElement) => new Promise<File>((ok, fail) => canvas.toBlob((b) => (b ? ok(new File([b], 'dirty-gym.png', { type: 'image/png' })) : fail(new Error('canvas'))), 'image/png'))

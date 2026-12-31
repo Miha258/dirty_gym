@@ -143,3 +143,19 @@ test('офлайн: додаток відкривається і записує'
   await page.getByRole('link', { name: 'Прогрес' }).click()
   await expect(page.getByRole('heading', { name: 'Прогрес' })).toBeVisible()
 })
+
+test('рекорд святкуємо один раз і лише проти минулих тренувань', async ({ page }) => {
+  await restore(page, backup([{ ago: 3, ex: { 'bench-press': x3(60, 8) } }]))
+  await startWith(page, 'Жим лежачи')
+  const layers = () => page.evaluate(() => (window as any).__bursts)
+  await page.evaluate(() => { const w = window as any; w.__bursts = 0; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if ((n as HTMLElement).style?.zIndex === '60') w.__bursts++ }))).observe(document.body, { childList: true }) })
+  await page.getByRole('textbox', { name: /^Вага/ }).fill('70')
+  await page.getByRole('button', { name: /Записати підхід/i }).click()
+  await expect(page.getByText('Новий рекорд: Жим лежачи')).toBeVisible()
+  expect(await layers()).toBe(1)
+  await page.getByRole('button', { name: /Записати підхід/i }).click()
+  await expect(page.getByRole('list', { name: 'Записані підходи' }).getByRole('listitem')).toHaveCount(2)
+  expect(await layers()).toBe(1)
+  // Конфеті прибирає за собою
+  await expect(page.locator('body > [aria-hidden=true] > i')).toHaveCount(0)
+})

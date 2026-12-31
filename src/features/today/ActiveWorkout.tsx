@@ -4,10 +4,12 @@ import { db } from '../../db/db.ts'
 import { addWorkoutExercise, bodyWeights, logSets, removeSet, removeWorkout, removeWorkoutExercise, sessionsByExercise, workoutExercises, workoutSets } from '../../db/repo.ts'
 import { planFor } from '../../domain/catalog.ts'
 import { recommend, type Recommendation } from '../../domain/progression.ts'
+import { oneRepMax } from '../../domain/stats.ts'
 import type { Exercise, Plan, Session, SetRow, WorkoutRow } from '../../domain/types.ts'
 import { useSync } from '../../sync/service.ts'
 import { isFallbackRemembered, listen, resetFallback, type VoiceFailure } from '../../voice/recognizer.ts'
 import { parseBest, type VoiceAction, type VoiceContext } from '../../voice/parser.ts'
+import { confetti } from '../../ui/confetti.ts'
 import { day, loadLabel, setLabel } from '../../ui/format.ts'
 import { Icon, Stepper, useToast, type IconName } from '../../ui/kit.tsx'
 import { GymButton } from '../bros/alerts.tsx'
@@ -76,6 +78,10 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
     const ids = await logSets(we, exercise.loadType, v)
     choose(weId)
     navigator.vibrate?.(30)
+    const best = Math.max(0, ...[...(history!.get(exerciseId) ?? []).flatMap((s) => s.sets), ...sets!.filter((s) => s.exercise_id === exerciseId)].flatMap((s) => (s.is_warmup ? [] : [oneRepMax(s.weight, s.reps) ?? 0])))
+    // Рекорд лише проти минулих тренувань: у перший день рекордом був би кожен підхід
+    const isRecord = exercise.loadType === 'external' && !v.warmup && !!history!.get(exerciseId)?.length && (oneRepMax(v.weight, v.reps) ?? 0) > best && best > 0
+    if (isRecord) { confetti(); if (!announce) toast({ text: `Новий рекорд: ${exercise.name}` }) }
     if (announce) {
       toast({
         text: `${exercise.name}: ${v.count > 1 ? `${v.count} підх. ` : ''}${setLabel(v, exercise.loadType)}${v.warmup ? ', розминка' : ''}`,
@@ -229,14 +235,14 @@ function Advice({ rec, exercise, last }: { rec: Recommendation; exercise: Exerci
 export function SetList({ sets, exercise, onEdit }: { sets: SetRow[]; exercise: Exercise; onEdit: (s: SetRow) => void }) {
   let n = 0
   return (
-    <ol className="card !p-0 empty:hidden" aria-label="Записані підходи">
+    <ol className="card overflow-hidden !p-0 empty:hidden" aria-label="Записані підходи">
       {sets.map((s) => (
         <li key={s.id} className={`${Date.now() - Date.parse(s.created_at) < 1500 ? 'set-row ' : ''}border-b border-line last:border-0`}>
           <button type="button" className="flex min-h-14 w-full items-center gap-4 px-4 text-left" onClick={() => onEdit(s)} aria-label={`Підхід ${setLabel(s, exercise.loadType)}, змінити`}>
             <span className="w-5 text-muted tabular-nums">{s.is_warmup ? 'р' : ++n}</span>
             <span className={`text-[20px] font-semibold tabular-nums ${s.is_warmup ? 'text-muted' : ''}`}>{setLabel(s, exercise.loadType)}</span>
             {s.is_warmup && <span className="text-muted">розминка</span>}
-            <span className="ml-auto text-good"><Icon name="check" size={20} /></span>
+            <span className="set-check ml-auto text-good"><Icon name="check" size={20} /></span>
           </button>
         </li>
       ))}

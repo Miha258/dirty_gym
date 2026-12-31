@@ -8,7 +8,7 @@ import { MonthCard } from './card.tsx'
 
 
 export const Avatar = ({ name, on }: { name: string; on?: boolean }) => (
-  <span className="relative grid size-10 flex-none place-items-center rounded-full bg-raised font-bold" aria-hidden="true">{[...name][0]?.toUpperCase()}{on && <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-[var(--good)]" />}</span>
+  <span className="relative grid size-10 flex-none place-items-center rounded-full bg-raised font-bold" aria-hidden="true">{[...name][0]?.toUpperCase()}{on && <span className="live-dot !absolute right-0 bottom-0" />}</span>
 )
 
 export function PersonSheet({ id, onClose }: { id: string; onClose: () => void }) {

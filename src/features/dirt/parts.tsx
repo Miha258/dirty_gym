@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { confetti } from '../../ui/confetti.ts'
 import { num, plural } from '../../ui/format.ts'
 import { Icon, Sheet, useToast } from '../../ui/kit.tsx'
 import { addPost, type Post, photoUrl, ratePost, removePost, videoUrl } from './dirt.ts'
@@ -95,8 +96,8 @@ function NewSheet({ draft: { video, ...draft }, onClose, onPosted }: { draft: Dr
 const Scores = ({ value, disabled, onPick }: { value: number | null; disabled?: boolean; onPick: (n: number) => void }) => (
   <div role="group" aria-label="Оцінка від 0 до 10" className="grid grid-cols-6 gap-2">
     {Array.from({ length: 11 }, (_, n) => (
-      <button key={n} type="button" disabled={disabled} aria-label={`Оцінка ${n}`} aria-pressed={value === n} onClick={() => onPick(n)}
-        className="h-12 rounded-xl bg-raised text-lg font-bold tabular-nums active:brightness-90 disabled:opacity-45 aria-pressed:bg-accent aria-pressed:text-accent-ink">{n}</button>
+      <button key={n} type="button" disabled={disabled} aria-label={`Оцінка ${n}`} aria-pressed={value === n} onClick={() => { if (n === 10 && value !== 10) confetti(); onPick(n) }}
+        className="transition-colors aria-pressed:[animation:pop_.35s_ease-out] h-12 rounded-xl bg-raised text-lg font-bold tabular-nums active:brightness-90 disabled:opacity-45 aria-pressed:bg-accent aria-pressed:text-accent-ink">{n}</button>
     ))}
   </div>
 )

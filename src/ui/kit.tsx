@@ -1,3 +1,4 @@
+import { lively } from './confetti.ts'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { parseNum } from './format.ts'
 
@@ -73,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div role="status" className="pointer-events-none fixed inset-x-3 top-[max(12px,env(safe-area-inset-top))] z-50 mx-auto max-w-md">
         {toast && (
-          <div key={toast.id} className="pointer-events-auto flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-ink pl-4 pr-2 text-page shadow-lg">
+          <div key={toast.id} className="toast-in pointer-events-auto flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-ink pl-4 pr-2 text-page shadow-lg">
             <span className="py-3 font-medium">{toast.text}</span>
             {toast.action && <button type="button" className="min-h-12 px-3 font-bold underline underline-offset-4" onClick={() => { toast.action!.run(); setToast(null) }}>{toast.action.label}</button>}
           </div>
@@ -86,6 +87,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 /** Число з великими − / +; дотик до числа відкриває цифрову клавіатуру */
 export function Stepper({ label, value, onChange, step, min = 0, max = 999, integer, prefix }: { label: string; value: number | null; onChange: (n: number | null) => void; step: number; min?: number; max?: number; integer?: boolean; prefix?: string }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  // Число підстрибує в бік зміни
+  const nudge = (to: 1 | -1) => { setDraft(null); onChange(clamp((value ?? 0) + to * step)); if (lively()) input.current?.animate([{ transform: `translateY(${to * -7}px) scale(1.08)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }) }
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n * 100) / 100))
   const shown = draft ?? (value === null ? '' : String(value).replace('.', ','))
   const btn = 'grid h-14 w-11 flex-none min-[380px]:w-12 place-items-center rounded-xl bg-raised active:brightness-90'
@@ -93,10 +97,10 @@ export function Stepper({ label, value, onChange, step, min = 0, max = 999, inte
     <div className="min-w-0">
       <div className="mb-1 text-center text-[13px] text-muted">{label}</div>
       <div className="flex items-center">
-        <button type="button" className={btn} aria-label={`${label}: менше`} onClick={() => { setDraft(null); onChange(clamp((value ?? 0) - step)) }}><Icon name="minus" /></button>
+        <button type="button" className={btn} aria-label={`${label}: менше`} onClick={() => nudge(-1)}><Icon name="minus" /></button>
         <div className="flex min-w-0 flex-1 items-center justify-center">
           {prefix && <span className="text-xl font-bold text-muted">{prefix}</span>}
-          <input aria-label={label} inputMode={integer ? 'numeric' : 'decimal'} autoComplete="off" placeholder="—" value={shown}
+          <input ref={input} aria-label={label} inputMode={integer ? 'numeric' : 'decimal'} autoComplete="off" placeholder="—" value={shown}
             style={{ width: `${Math.max(2, shown.length) + 0.4}ch` }}
             className="h-14 min-w-0 max-w-full bg-transparent text-center !text-[26px] font-bold min-[380px]:!text-[30px] tabular-nums outline-none focus:underline focus:decoration-2 focus:underline-offset-8"
             onFocus={(e) => e.target.select()}
@@ -108,7 +112,7 @@ export function Stepper({ label, value, onChange, step, min = 0, max = 999, inte
             onBlur={() => setDraft(null)}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
         </div>
-        <button type="button" className={btn} aria-label={`${label}: більше`} onClick={() => { setDraft(null); onChange(clamp((value ?? 0) + step)) }}><Icon name="plus" /></button>
+        <button type="button" className={btn} aria-label={`${label}: більше`} onClick={() => nudge(1)}><Icon name="plus" /></button>
       </div>
     </div>
   )
@@ -116,13 +120,20 @@ export function Stepper({ label, value, onChange, step, min = 0, max = 999, inte
 
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-xl bg-raised p-1">
+    <div role="group" aria-label={label} className="relative flex rounded-xl bg-raised p-1">
+      <span aria-hidden className="absolute inset-y-1 left-1 rounded-lg bg-surface transition-transform duration-300 ease-[var(--spring)]"
+        style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${options.findIndex(([v]) => v === value) * 100}%)` }} />
       {options.map(([v, text]) => (
-        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className="min-h-11 flex-1 rounded-lg px-1.5 text-[14px] font-medium text-muted aria-pressed:bg-surface aria-pressed:text-ink">{text}</button>
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className="relative min-h-11 flex-1 basis-0 rounded-lg px-1.5 text-[14px] font-medium text-muted transition-colors aria-pressed:text-ink">{text}</button>
       ))}
     </div>
   )
 }
+
+/** Обриси майбутніх карток */
+export const Skeleton = () => (
+  <div role="status" className="space-y-3"><span className="sr-only">Завантажую…</span>{[56, 40].map((h) => <div key={h} aria-hidden className="skeleton rounded-2xl" style={{ height: h * 4 }} />)}</div>
+)
 
 export function Empty({ title, children }: { title: string; children: ReactNode }) {
   return <div className="card py-8 text-center"><p className="h2">{title}</p><div className="mx-auto mt-1 max-w-xs text-muted">{children}</div></div>
@@ -130,6 +141,6 @@ export function Empty({ title, children }: { title: string; children: ReactNode 
 export const Page = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => (
   <main className="pt-safe mx-auto max-w-lg px-4 pb-28">
     <div className="flex min-h-12 items-center justify-between gap-3"><h1 className="h1">{title}</h1>{action}</div>
-    <div className="mt-3 space-y-3">{children}</div>
+    <div className="stagger mt-3 space-y-3">{children}</div>
   </main>
 )

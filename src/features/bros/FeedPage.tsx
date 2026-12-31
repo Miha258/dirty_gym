@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../../sync/api.ts'
 import { attempt } from '../../sync/service.ts'
 import { ago } from '../../ui/format.ts'
-import { Empty, Icon, Page } from '../../ui/kit.tsx'
+import { Empty, Icon, Page, Skeleton } from '../../ui/kit.tsx'
 import { type DatedPost, loadPosts, photoUrl, videoUrl } from '../dirt/dirt.ts'
 import { AddPost, Comments, PostSheet, summary, Video } from '../dirt/parts.tsx'
 import { Saved, Top } from '../dirt/Rating.tsx'
@@ -61,8 +61,8 @@ export function FeedPage() {
       {error && <p role="status" className="text-warn">{feed ? error : 'Немає зв’язку із сервером. Пости й рейтинг працюють лише з інтернетом.'}</p>}
       <Saved onPosted={refresh} />
       <Top posts={posts} onOpen={setOpenId} />
-      {!feed ? !error && <p className="py-6 text-center text-muted">Завантажую…</p> : !feed.items.length ? <Empty title="Постів ще немає">Сфоткай першу грязнульку: братва побачить її тут і оцінить.</Empty> : (
-        <ul aria-label="Пости" className="space-y-3">{feed.items.map((i) => <li key={i.key}><Card item={i} onPerson={() => setPerson(i.user_id)} onOpen={() => i.kind === 'photo' && setOpenId(i.data.id)} /></li>)}</ul>
+      {!feed ? !error && <Skeleton /> : !feed.items.length ? <Empty title="Постів ще немає">Сфоткай першу грязнульку: братва побачить її тут і оцінить.</Empty> : (
+        <ul aria-label="Пости" className="stagger space-y-3">{feed.items.map((i) => <li key={i.key}><Card item={i} onPerson={() => setPerson(i.user_id)} onOpen={() => i.kind === 'photo' && setOpenId(i.data.id)} /></li>)}</ul>
       )}
       {feed?.next && <button type="button" className="btn w-full" disabled={busy} onClick={() => void more()}>Показати ще</button>}
       {bros === 0 && <p className="text-[14px] text-muted">Поки твої пости бачиш лише ти. <Link to="/bros" className="text-ink underline underline-offset-4">Додай братву</Link></p>}

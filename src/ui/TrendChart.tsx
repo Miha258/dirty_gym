@@ -1,3 +1,4 @@
+import { lively } from './confetti.ts'
 import { CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { day, num } from './format.ts'
 
@@ -36,7 +37,7 @@ export function TrendChart({ points, unit, name, digits = 1 }: { points: TrendPo
               )
             }} />
             {hasAvg && <Line dataKey="value" stroke="none" isAnimationActive={false} dot={{ r: 4, fill: 'var(--muted)', stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 5, fill: 'var(--muted)' }} />}
-            <Line dataKey={lineKey} type="linear" stroke="var(--series-1)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" isAnimationActive={false}
+            <Line dataKey={lineKey} type="linear" stroke="var(--series-1)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" isAnimationActive={lively()} animationDuration={700} animationEasing="ease-out"
               dot={hasAvg ? false : { r: 4, fill: 'var(--series-1)', stroke: 'var(--surface)', strokeWidth: 2 }} activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }}>
               <LabelList dataKey={lineKey} content={({ x, y, value, index }) => index === last && !hasAvg ? <text x={Number(x)} y={Number(y) - 10} textAnchor="end" fontSize={13} fontWeight={650} fill="var(--ink)">{num(Number(value), digits)}</text> : null} />
             </Line>

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { time } from '../../ui/format.ts'
 import { Sheet, useToast } from '../../ui/kit.tsx'
 import { answer, type Bro, rename, setGym, useBros } from './bros.ts'
+import { confetti } from '../../ui/confetti.ts'
 import { PushCard } from './push.tsx'
 import { activeWorkout, closeWorkout } from '../../db/repo.ts'
 
@@ -69,7 +70,7 @@ function useGym() {
     setBusy(false)
     toast(e ? { text: e, tone: 'bad' } : { text: here ? 'Гарно попрацював!' : data.bros.length ? 'Братва знає, що ти в залі' : 'Ти в залі. Додай братву, щоб вона про це дізналась' })
     const w = here ? await activeWorkout() : null
-    if (w && (await closeWorkout(w.id))) void navigate(`/history/${w.id}`)
+    if (w && (await closeWorkout(w.id))) { confetti(); void navigate(`/history/${w.id}`) }
   }
   return { data, here, busy, toggle }
 }
@@ -86,7 +87,7 @@ export function GymCard() {
   return (
     <>
       <section className="card space-y-3" aria-label="Зал">
-        {here && <p><span className="font-semibold">Ти в залі</span> <span className="text-muted">з {time(here)}</span></p>}
+        {here && <p className="rise"><span className="live-dot mr-2.5" /><span className="font-semibold">Ти в залі</span> <span className="text-muted">з {time(here)}</span></p>}
         <button type="button" className="btn !min-h-14 w-full text-lg" disabled={busy} onClick={() => void toggle()}>{here ? 'Я вийшов із залу' : 'Я в залі!'}</button>
         {!here && data.bros.length > 0 && <p className="text-center text-[14px] text-muted">Братва отримає сповіщення</p>}
         {others.length > 0 && <p className="text-[14px] text-muted">Зараз у залі: <span className="text-ink">{list(others)}</span></p>}
