@@ -10,8 +10,9 @@ const her = sex === 'f'
 
 /** Звертання: by('вийшов', 'вийшла') */
 export const by = <T>(him: T, she: T): T => (her ? she : him)
-/** У жіночій версії «братва» стає «бандою»: відмінки ті самі */
-export const gang = (text: string) => (her ? text.replaceAll('братв', 'банд').replaceAll('Братв', 'Банд') : text)
+/** Сервер статі не знає й пише «братва». Ті самі заміни в public/push-sw.js */
+const SISTERS = [['твоїй братві', 'твоєму сестринстві'], ['окажи братві', 'окажи сестрам'], ['братву', 'сестринство'], ['братві', 'сестринстві']]
+export const sisters = (text: string) => (her ? SISTERS.reduce((t, [a, b]) => t.replaceAll(a, b), text) : text)
 export const LOGO = by('/icon.svg', '/her/icon.svg')
 export const APP_ICON = by('/icon-192.png', '/her/icon-192.png')
 

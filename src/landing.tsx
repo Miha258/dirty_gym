@@ -4,7 +4,7 @@ import { BASE } from './base.ts'
 import { chromeLink, embedded, install, ios, phone, snooze, useInstall } from './ui/install-state.ts'
 import { InstallSheet, Steps } from './ui/install-sheet.tsx'
 import { Icon } from './ui/kit.tsx'
-import { by, gang, LOGO, sex } from './ui/look.ts'
+import { by, LOGO, sex } from './ui/look.ts'
 import { AskSex, SexSwitch } from './ui/sex.tsx'
 import { useUpdate } from './ui/update.ts'
 
@@ -12,7 +12,7 @@ const SHOT = by('/landing/today.webp', '/her/today.webp')
 const FEATURES = [
   ['today', 'Підхід одним дотиком', 'Вага й повторення вже підставлені. Можна й голосом: «80 на 10».'],
   ['up', 'Підказує робочу вагу', 'Дивиться на минулі тренування й каже, коли додати.'],
-  ['people', gang('Братва в курсі'), 'Друзі бачать, що ти в залі, твої рекорди й підсумок місяця.'],
+  ['people', by('Братва в курсі', 'Сестри в курсі'), 'Друзі бачать, що ти в залі, твої рекорди й підсумок місяця.'],
 ] as const
 
 function Install() {
@@ -52,7 +52,7 @@ function Landing() {
     <main className="pt-safe mx-auto max-w-lg px-5 pb-12 md:grid md:min-h-dvh md:max-w-4xl md:grid-cols-[1fr_300px] md:items-center md:gap-16">
       <div>
         <div className="flex items-center justify-between gap-3 pt-3"><p className="flex items-center gap-3 text-[17px] font-bold"><img src={LOGO} alt="" className="size-11" />Dirty Gym</p><div className="w-44"><SexSwitch /></div></div>
-        <h1 className="h1 mt-7 !text-[34px] !leading-[1.12] tracking-tight">{by('Щоденник силових для тебе і братви', 'Щоденник тренувань для тебе і твоєї банди')}</h1>
+        <h1 className="h1 mt-7 !text-[34px] !leading-[1.12] tracking-tight">{by('Щоденник силових для тебе і братви', 'Щоденник тренувань для тебе і твоїх сестер')}</h1>
         <p className="mt-3 text-[17px] text-muted">Відкривається з іконки, працює в залі без інтернету.</p>
         <div className="mt-6"><Install /></div>
         <img src={SHOT} width="780" height="1500" alt="Екран тренування: рекомендована вага й записані підходи" className="mx-auto mt-9 w-[270px] rounded-[28px] border border-line md:hidden" />

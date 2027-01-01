@@ -1,6 +1,7 @@
 // Підключається до service worker (vite.config.ts → importScripts)
 const safari = /^((?!chrome|chromium|android|firefox).)*safari/i.test(navigator.userAgent)
 const windows = () => clients.matchAll({ type: 'window', includeUncontrolled: true })
+const SISTERS = [['твоїй братві', 'твоєму сестринстві'], ['окажи братві', 'окажи сестрам'], ['братву', 'сестринство'], ['братві', 'сестринстві']]
 
 self.addEventListener('push', (event) => {
   const m = event.data?.json() ?? {}
@@ -9,9 +10,9 @@ self.addEventListener('push', (event) => {
     open.forEach((c) => c.postMessage({ type: 'push', kind: m.kind }))
     // У відкритому додатку заявку показує вікно з кнопками. Safari за «тихі» сповіщення відбирає дозвіл, тому там показуємо завжди.
     if (m.kind === 'request' && !safari && open.some((c) => c.visibilityState === 'visible')) return
-    // Жіноча версія каже «банда» (src/ui/look.ts)
+    // Жіноча версія каже «сестринство» (ті самі заміни в src/ui/look.ts)
     const her = await caches.match('/her', { cacheName: 'look' }).catch(() => null)
-    const say = (text) => (her ? text?.replaceAll('братв', 'банд').replaceAll('Братв', 'Банд') : text)
+    const say = (text) => (her ? SISTERS.reduce((t, [a, b]) => t?.replaceAll(a, b), text) : text)
     await self.registration.showNotification(say(m.title) ?? 'Dirty Gym', {
       body: say(m.body), tag: m.tag, icon: her ? '/her/icon-192.png' : '/icon-192.png', data: m, lang: 'uk',
       // «Завершено» заміняє «у залі», але має дзенькнути знову

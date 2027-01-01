@@ -9,7 +9,7 @@ import { isFallbackRemembered, resetFallback } from '../../voice/recognizer.ts'
 import { plural, time } from '../../ui/format.ts'
 import { InstallRow } from '../../ui/install.tsx'
 import { Empty, Icon, Page, Segmented, Sheet, useToast } from '../../ui/kit.tsx'
-import { applyTheme, gang, type Theme } from '../../ui/look.ts'
+import { applyTheme, by, type Theme } from '../../ui/look.ts'
 import { SexSwitch } from '../../ui/sex.tsx'
 import { setIntro } from '../../ui/tour.tsx'
 import { ExerciseForm, ExercisePicker, useExercises } from '../shared.tsx'
@@ -70,7 +70,7 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Видалити акаунт?" onClose={onClose}>
       <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(await deleteAccount(byPassword ? { password: proof } : { email: proof })); setBusy(false) }}>
-        <p className="text-muted">{gang('Дані на сервері, братву й фото буде видалено назавжди. Тренування на цьому пристрої залишаться й перейдуть у новий акаунт, якщо створиш його тут.')}</p>
+        <p className="text-muted">Дані на сервері, {by('братву', 'сестринство')} й фото буде видалено назавжди. Тренування на цьому пристрої залишаться й перейдуть у новий акаунт, якщо створиш його тут.</p>
         {byPassword !== null && (byPassword
           ? <input className="field" type="password" autoComplete="current-password" placeholder="Пароль" aria-label="Пароль для підтвердження" value={proof} onChange={(e) => setProof(e.target.value)} />
           : <input className="field" type="email" autoComplete="off" placeholder="Впиши свій email" aria-label="Email для підтвердження" value={proof} onChange={(e) => setProof(e.target.value)} />)}

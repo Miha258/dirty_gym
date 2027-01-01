@@ -3,7 +3,7 @@ import { api } from '../../sync/api.ts'
 import { serverOptions } from '../../sync/service.ts'
 import { installed, ios } from '../../ui/install-state.ts'
 import { useToast } from '../../ui/kit.tsx'
-import { by, gang } from '../../ui/look.ts'
+import { by } from '../../ui/look.ts'
 
 // Дозвіл браузера не зникає, коли людина вимикає сповіщення в додатку, тому вибір пам'ятаємо окремо
 const KEY = 'push'
@@ -59,7 +59,7 @@ export function PushCard({ quiet }: { /** Не показувати, коли в
   }
   if (on && permission === 'granted') return quiet ? null : <button type="button" className="min-h-11 text-[14px] text-muted underline underline-offset-4" onClick={() => void disable()}>Вимкнути сповіщення</button>
   return (
-    <section className="card space-y-3"><div><h2 className="h2">Увімкни сповіщення</h2><p className="text-muted">{gang('Дізнаєшся, коли братва пішла в зал або хтось хоче тебе додати.')}</p></div>
+    <section className="card space-y-3"><div><h2 className="h2">Увімкни сповіщення</h2><p className="text-muted">Дізнаєшся, коли {by('братва пішла', 'сестри пішли')} в зал або хтось хоче тебе додати.</p></div>
       <button type="button" className="btn w-full" disabled={busy} onClick={() => void enable()}>Увімкнути</button></section>
   )
 }

@@ -1,4 +1,4 @@
-import { gang } from '../ui/look.ts'
+import { sisters } from '../ui/look.ts'
 import type { Remote, RemoteRow } from './engine.ts'
 
 export class ApiError extends Error {
@@ -25,7 +25,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: st
     throw new NoServerError('Сервер не підключено')
   }
   const data = (await res.json()) as T & { error?: string }
-  if (!res.ok) throw new ApiError(res.status, gang(data.error ?? `Помилка ${res.status}`))
+  if (!res.ok) throw new ApiError(res.status, sisters(data.error ?? `Помилка ${res.status}`))
   return data
 }
 

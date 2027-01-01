@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../sync/api.ts'
 import { Icon, useToast } from '../../ui/kit.tsx'
-import { gang } from '../../ui/look.ts'
+import { by } from '../../ui/look.ts'
 import { ios } from '../../ui/install-state.ts'
 import { act, type Place, setPlace, useBros } from './bros.ts'
 
@@ -37,7 +37,7 @@ export function PlaceToggle() {
   }
   return (
     <button type="button" role="switch" aria-checked={on} disabled={busy} onClick={() => void toggle()} className="card flex w-full items-center gap-3 text-left">
-      <span className="min-w-0 flex-1"><span className="block font-medium">Показувати моє місце</span><span className="block text-[14px] text-muted">{gang('Братва побачить на карті, де ти тренуєшся, поки ти в залі')}</span></span>
+      <span className="min-w-0 flex-1"><span className="block font-medium">Показувати моє місце</span><span className="block text-[14px] text-muted">{by('Братва побачить', 'Сестри побачать')} на карті, де ти тренуєшся, поки ти в залі</span></span>
       <span aria-hidden className={`flex h-8 w-13 flex-none items-center rounded-full p-1 transition-colors ${on ? 'bg-accent' : 'bg-raised'}`}><span className={`size-6 rounded-full bg-white transition-transform duration-300 ease-[var(--spring)] ${on ? 'translate-x-5' : ''}`} /></span>
     </button>
   )

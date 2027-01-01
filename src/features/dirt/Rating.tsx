@@ -5,7 +5,7 @@ import { rank } from '../../domain/dumbbells.ts'
 import type { DumbbellRow } from '../../domain/types.ts'
 import { num } from '../../ui/format.ts'
 import { Icon, Sheet, useToast } from '../../ui/kit.tsx'
-import { gang } from '../../ui/look.ts'
+import { by } from '../../ui/look.ts'
 import { addPost, type DatedPost, type Post, photoUrl } from './dirt.ts'
 import { NOTE, Photo, votes } from './parts.tsx'
 
@@ -62,12 +62,12 @@ export function Saved({ onPosted }: { onPosted: () => Promise<void> }) {
     const e = await addPost({ id: d.id, name: d.name, photo: d.photo, author_score: score(d), author_comment: null })
     if (!e) { await removeDumbbell(d.id); setOpenId(null); await onPosted() }
     setBusy(false)
-    toast(e ? { text: e, tone: 'bad' } : { text: gang('Братва вже бачить це фото') })
+    toast(e ? { text: e, tone: 'bad' } : { text: by('Братва вже бачить це фото', 'Сестри вже бачать це фото') })
   }
   return (
     <section className="card !pb-1" aria-label="Лише на цьому телефоні">
       <h2 className="h2">Лише на цьому телефоні</h2>
-      <p className="text-[14px] text-muted">Ці фото бачиш тільки ти. Торкнись, щоб {gang('показати братві')} або видалити.</p>
+      <p className="text-[14px] text-muted">Ці фото бачиш тільки ти. Торкнись, щоб {by('показати братві', 'показати сестрам')} або видалити.</p>
       <ul>{rows.map((d) => (
         <li key={d.id} className="border-b border-line last:border-0"><button type="button" className="flex w-full items-center gap-3 py-3 text-left" onClick={() => setOpenId(d.id)}>
           <img src={d.photo} alt="" className="size-16 flex-none rounded-xl bg-raised object-cover" /><span className="line-clamp-2 min-w-0 flex-1 font-semibold break-words">{d.name}</span></button></li>))}</ul>
@@ -76,7 +76,7 @@ export function Saved({ onPosted }: { onPosted: () => Promise<void> }) {
           <div className="space-y-3">
             <Photo src={open.photo} alt={open.name} />
             <p className="text-muted">{NOTE}{score(open) !== null && ` Твоя оцінка ${score(open)} буде видна як оцінка автора.`}</p>
-            <button type="button" className="btn btn-main w-full" disabled={busy} onClick={() => void publish(open)}>{gang('Показати братві')}</button>
+            <button type="button" className="btn btn-main w-full" disabled={busy} onClick={() => void publish(open)}>{by('Показати братві', 'Показати сестрам')}</button>
             <button type="button" className="btn btn-bad w-full" disabled={busy} onClick={async () => { if (confirm(`Видалити «${open.name}»?`)) { await removeDumbbell(open.id); setOpenId(null) } }}>Видалити</button>
           </div>
         </Sheet>

@@ -12,7 +12,7 @@ import { parseBest, type VoiceAction, type VoiceContext } from '../../voice/pars
 import { confetti } from '../../ui/confetti.ts'
 import { day, loadLabel, setLabel } from '../../ui/format.ts'
 import { Icon, Stepper, useToast, type IconName } from '../../ui/kit.tsx'
-import { by, gang } from '../../ui/look.ts'
+import { by } from '../../ui/look.ts'
 import { setGym } from '../bros/bros.ts'
 import { type Step, Tip } from '../../ui/tour.tsx'
 import { GymDot, LeaveGym } from '../bros/alerts.tsx'
@@ -43,7 +43,7 @@ const LOG_TIPS: Step[] = [
   { at: 'log', title: 'Записуй підхід', text: 'Постав вагу й повторення та натисни «Записати підхід». Далі вони вже будуть підставлені.' },
   { at: 'mic', title: 'Або просто скажи', text: 'Натисни мікрофон і скажи: «80 на 10». Підхід запишеться сам.' },
 ]
-const LEAVE_TIP: Step[] = [{ at: 'leave', title: 'Перший підхід є!', text: gang(`Коли закінчиш, натисни тут. Тренування збережеться, а братва дізнається, скільки ти ${by('тренувався', 'тренувалась')}.`) }]
+const LEAVE_TIP: Step[] = [{ at: 'leave', title: 'Перший підхід є!', text: `Коли закінчиш, натисни тут. Тренування збережеться, а ${by('братва дізнається, скільки ти тренувався', 'сестри дізнаються, скільки ти тренувалась')}.` }]
 
 export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
   const exercises = useExercises()

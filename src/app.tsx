@@ -13,7 +13,7 @@ import { TodayPage } from './features/today/TodayPage.tsx'
 import { startSync, useSync } from './sync/service.ts'
 import { InstallOffer } from './ui/install.tsx'
 import { Icon, ToastProvider, type IconName } from './ui/kit.tsx'
-import { gang, sex } from './ui/look.ts'
+import { by, sex } from './ui/look.ts'
 import { AskSex } from './ui/sex.tsx'
 import { useIntro } from './ui/tour.tsx'
 import { watchStrip } from './ui/strip.ts'
@@ -30,7 +30,7 @@ const FeedPage = lazy(() => import('./features/bros/FeedPage.tsx').then((m) => (
 const BrosPage = lazy(() => import('./features/bros/BrosPage.tsx').then((m) => ({ default: m.BrosPage })))
 const ExercisesPage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.ExercisesPage })))
 
-const TABS: [string, string, IconName][] = [['/', 'Сьогодні', 'today'], ['/progress', 'Прогрес', 'progress'], ['/history', 'Історія', 'history'], ['/bros', gang('Братва'), 'people'], ['/feed', 'Грязнульки', 'feed'], ['/more', 'Ще', 'more']]
+const TABS: [string, string, IconName][] = [['/', 'Сьогодні', 'today'], ['/progress', 'Прогрес', 'progress'], ['/history', 'Історія', 'history'], ['/bros', by('Братва', 'Сестри'), 'people'], ['/feed', 'Грязнульки', 'feed'], ['/more', 'Ще', 'more']]
 const active = (tab: string, path: string) => (tab === '/' ? path === '/' : path.startsWith(tab) || (tab === '/progress' && path === '/body'))
 
 function App({ needRefresh, update }: { needRefresh: boolean; update: () => void }) {

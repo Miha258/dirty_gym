@@ -368,10 +368,10 @@ test('service worker показує сповіщення, а заявку у в�
   // Жіноча версія говорить по-своєму й у сповіщеннях
   await page.goto('/app/more')
   await page.getByRole('button', { name: 'Дівчина' }).click()
-  await expect(page.getByRole('link', { name: 'Банда' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Сестри' })).toBeVisible()
   await expect.poll(() => page.evaluate(async () => !!(await caches.match('/her', { cacheName: 'look' })))).toBe(true)
   await deliver({ kind: 'accepted', title: 'Петро тепер у твоїй братві', body: '', url: '/bros', tag: 'accepted:1', from: other.id })
-  await expect.poll(shown).toContain('Петро тепер у твоїй банді')
+  await expect.poll(shown).toContain('Петро тепер у твоєму сестринстві')
 })
 
 test('новачок: вітання, підказки зі стрілками, підказки першого тренування — і лише один раз', async ({ browser }, info) => {

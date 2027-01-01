@@ -18,7 +18,7 @@ test.describe('гість', () => {
     await page.waitForTimeout(500)
     await shot(page, 'ask')
     await page.getByRole('button', { name: /^Дівчина/ }).click()
-    await expect(page.getByRole('heading', { name: 'Щоденник тренувань для тебе і твоєї банди' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Щоденник тренувань для тебе і твоїх сестер' })).toBeVisible()
     expect(await look(page)).toEqual(PINK)
     const manifest = await (await request.get(PINK.manifest)).json()
     for (const { src } of [...manifest.icons, ...manifest.screenshots, { src: PINK.touch }]) expect((await request.get(src)).headers()['content-type'], src).toMatch(/^image\//)
@@ -42,7 +42,7 @@ test.describe('вже в акаунті', () => {
   test('питаємо раз; далі все говорить у жіночому роді', async ({ page }) => {
     await page.goto('/app')
     await page.getByRole('button', { name: /^Дівчина/ }).click()
-    await expect(page.getByRole('link', { name: 'Банда' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Сестри' })).toBeVisible()
     expect(await look(page)).toEqual(PINK)
     // WebKit губить кеш, якщо піти зі сторінки посеред встановлення service worker
     await page.evaluate(async () => void (await navigator.serviceWorker.ready))
@@ -59,7 +59,7 @@ test.describe('вже в акаунті', () => {
     for (const path of ['', '/progress', '/history', '/bros', '/feed', '/more']) {
       await page.goto(`/app${path}`)
       await expect(page.getByRole('navigation')).toBeVisible()
-      expect(await page.locator('body').innerText(), path).not.toMatch(/братв/i)
+      expect(await page.locator('body').innerText(), path).not.toMatch(/братв|банд/i)
     }
   })
 })
