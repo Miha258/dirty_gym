@@ -7,7 +7,7 @@ import { by } from '../../ui/look.ts'
 import { type Person, removeBro, unpostMonth, useBros } from './bros.ts'
 import { MonthCard } from './card.tsx'
 import { PlaceMap } from './place.tsx'
-import { Avatar } from './profile.tsx'
+import { Avatar, Seen } from './profile.tsx'
 
 export function PersonSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const toast = useToast()
@@ -22,6 +22,7 @@ export function PersonSheet({ id, onClose }: { id: string; onClose: () => void }
       {!p ? <p className={`py-6 text-center ${error ? 'text-bad' : 'text-muted'}`}>{error ?? 'Завантажую…'}</p> : (
         <div className="space-y-4">
           <div className="flex items-center gap-4"><Avatar name={p.name} id={p.id} avatar={p.avatar} className="size-20 text-[28px]" /><div className="min-w-0 flex-1 space-y-1">
+            {!p.me && <p><Seen bro={live ?? p} /></p>}
             {p.bio && <p className="break-words">{p.bio}</p>}
             <p className={p.gym_since ? 'text-good' : 'text-muted'}>{p.gym_since ? `Зараз у залі, з ${time(p.gym_since)}` : p.month.last_at ? `Останнє тренування: ${day(p.month.last_at)}` : 'За 30 днів тренувань немає'}</p></div></div>
           {live?.gym_since && live.place && <PlaceMap place={live.place} name={live.name} />}

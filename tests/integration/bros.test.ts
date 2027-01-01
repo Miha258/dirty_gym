@@ -216,6 +216,26 @@ describe.skipIf(!API)('братва', () => {
   const D = '/api/dirt'
   const post = async (c: Client, name: string, author_score?: number): Promise<string> => (await c.call('POST', D, { id: randomUUID(), name, photo: JPEG, author_score })).id
 
+  it('онлайн: лише для друзів і лише поки додаток на екрані', async () => {
+    const [a, b, x] = await Promise.all(['Міша', 'Петро', 'Чужий'].map(person))
+    await a.call('POST', `${B}/requests`, { code: (await b.call('GET', B)).me.code })
+    await a.call('GET', `${B}?here=1`)
+    const [asked] = (await b.call('GET', B)).incoming
+    expect([asked.online, asked.seen_at], 'заявка ще не дружба').toEqual([false, null])
+    await b.call('POST', `${B}/requests/${a.id}/accept`, {})
+    const seen = async () => { const { online, seen_at } = (await b.call('GET', B)).bros[0]; return { online, seen_at } }
+    expect(await seen()).toEqual({ online: true, seen_at: expect.any(String) })
+    expect(await b.call('GET', `${B}/people/${a.id}`)).toMatchObject({ online: true })
+    // b питав стан у фоні: заходом це не рахується
+    expect((await a.call('GET', B)).bros[0]).toMatchObject({ online: false, seen_at: null })
+    await owner.query(`update users set last_seen_at = '2026-12-31T10:00:00Z' where id = $1`, [a.id])
+    await a.call('GET', B)
+    expect(await seen()).toEqual({ online: false, seen_at: '2026-12-31T10:00:00.000Z' })
+    await a.call('GET', `${B}?here=1`)
+    expect((await seen()).online).toBe(true)
+    expect(await status(x, 'GET', `${B}/people/${a.id}`)).toBe(404)
+  })
+
   it('профіль: фото й опис бачать друзі й ті, кому людина надіслала заявку', async () => {
     const [a, b, x] = await Promise.all(['Міша', 'Петро', 'Чужий'].map(person))
     await a.call('PUT', `${B}/me`, { name: 'Міша', bio: '  Жим \n 100 \u0000 ', avatar: JPEG })

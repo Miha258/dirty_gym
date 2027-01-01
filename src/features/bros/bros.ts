@@ -7,7 +7,7 @@ import { attempt, syncNow } from '../../sync/service.ts'
 export interface Place { lat: number; lon: number }
 /** avatar — версія фото для адреси; фото й опис є лише в друзів і в тих, хто надіслав заявку */
 export interface Profile { avatar: string | null; bio: string | null }
-export interface Bro extends Profile { id: string; name: string; gym_since: string | null; /** Є, лише якщо людина зараз у залі й сама це дозволила */ place?: Place | null }
+export interface Bro extends Profile { id: string; name: string; gym_since: string | null; online: boolean; /** Коли востаннє відкривали додаток; null — ще не відомо або не друг */ seen_at: string | null; /** Є, лише якщо людина зараз у залі й сама це дозволила */ place?: Place | null }
 export interface Bros { me: Profile & { id: string; name: string | null; code: string; gym_since: string | null; posted_at: string | null }; bros: Bro[]; incoming: Bro[]; outgoing: Bro[] }
 /** weight × reps — найкращий підхід; у дописах старих версій їх немає */
 export interface Lift { name: string; from: number; to: number; weight?: number | null; reps?: number | null }
@@ -30,7 +30,7 @@ export async function loadBros() {
   // Повільна стара відповідь не має перекрити новішу
   const mine = ++turn
   try {
-    const data = await api<Bros>('GET', '/bros')
+    const data = await api<Bros>('GET', document.visibilityState === 'visible' ? '/bros?here=1' : '/bros')
     if (mine === turn) set({ data, offline: false })
   } catch (e) {
     if (mine !== turn) return

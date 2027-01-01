@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
+import { seen } from '../../ui/format.ts'
 import { Sheet, useToast } from '../../ui/kit.tsx'
 import { by } from '../../ui/look.ts'
 import { shrinkAvatar } from '../dirt/photo.ts'
-import { avatarUrl, saveProfile, useBros } from './bros.ts'
+import { avatarUrl, type Bro, saveProfile, useBros } from './bros.ts'
 
 const BIO = 160
 
+/** «онлайн» або «офлайн · 5 хв тому», без роду: статі друга додаток не знає */
+export const Seen = ({ bro }: { bro: Pick<Bro, 'online' | 'seen_at'> }) => bro.online ? <span className="text-online">онлайн</span> : bro.seen_at ? <span className="text-muted">офлайн · {seen(bro.seen_at)}</span> : null
+
 /** src — ще не збережене фото. Без фото або без зв'язку видно першу літеру імені. */
-export function Avatar({ name, id, avatar, src, on, className = 'size-10' }: { name: string; id?: string; avatar?: string | null; src?: string | null; on?: boolean; className?: string }) {
+export function Avatar({ name, id, avatar, src, on, online, className = 'size-10' }: { name: string; id?: string; avatar?: string | null; src?: string | null; on?: boolean; online?: boolean; className?: string }) {
   const url = src ?? (id && avatar ? avatarUrl(id, avatar) : null)
   const [broken, setBroken] = useState<string | null>(null)
   return (
     <span className={`relative grid flex-none place-items-center rounded-full bg-raised font-bold ${className}`} aria-hidden="true">
       {url && url !== broken ? <img src={url} alt="" className="size-full rounded-full object-cover" onError={() => setBroken(url)} /> : [...name][0]?.toUpperCase()}
-      {on && <span className="live-dot !absolute right-0 bottom-0" />}
+      {on ? <span className="live-dot !absolute right-0 bottom-0" /> : online && <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-online" />}
     </span>
   )
 }

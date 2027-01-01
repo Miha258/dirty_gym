@@ -10,7 +10,7 @@ import { answer, broLink, clearPendingBro, invite, type Near, pendingBro, reques
 import { MonthSheet } from './MonthSheet.tsx'
 import { PersonSheet } from './PersonSheet.tsx'
 import { GEO, PlaceToggle } from './place.tsx'
-import { Avatar, ProfileSheet } from './profile.tsx'
+import { Avatar, ProfileSheet, Seen } from './profile.tsx'
 import { PushCard } from './push.tsx'
 
 const FRIEND = by('другу', 'подрузі')
@@ -55,7 +55,7 @@ export function BrosPage() {
                   <button type="button" className="btn btn-main !px-3" onClick={() => void run(() => answer(b.id, true), `${b.name} тепер у ${by('твоїй братві', 'твоєму сестринстві')}`)}>Прийняти</button></li>))}</ul></section>}
               {data.bros.length ? <section className="card !py-1" aria-label={by('Моя братва', 'Моє сестринство')}><ul>{data.bros.map((b) => (
                 <li key={b.id} className="border-b border-line last:border-0"><button type="button" className="flex min-h-14 w-full items-center gap-3 text-left" onClick={() => show(b.id)}>
-                  <Avatar name={b.name} id={b.id} avatar={b.avatar} on={!!b.gym_since} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.name}</span>{b.gym_since && <span className="text-[14px] text-good">у залі з {time(b.gym_since)}{b.place && ', є на карті'}</span>}</span><span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span></button></li>))}</ul></section>
+                  <Avatar name={b.name} id={b.id} avatar={b.avatar} on={!!b.gym_since} online={b.online} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.name}</span><span className="block text-[14px]">{b.gym_since ? <><span className="text-good">у залі з {time(b.gym_since)}{b.place && ', є на карті'}</span>{b.online && <> · <Seen bro={b} /></>}</> : <Seen bro={b} />}</span></span><span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span></button></li>))}</ul></section>
                 : <Empty title={by('Братви ще немає', 'Сестер ще немає')}>Натисни «{by('Додати братву', 'Додати сестер')}» й надішли {FRIEND} посилання. {by('Він', 'Вона')} відкриє його, і ти отримаєш заявку.</Empty>}
               {data.outgoing.length > 0 && <section className="card !pb-1" aria-label="Надіслані заявки"><h2 className="text-[14px] text-muted">Ще не прийняли твою заявку</h2><ul>{data.outgoing.map((b) => (
                 <li key={b.id} className="flex min-h-12 items-center gap-2 border-b border-line last:border-0"><span className="min-w-0 flex-1 truncate">{b.name}</span></li>))}</ul></section>}

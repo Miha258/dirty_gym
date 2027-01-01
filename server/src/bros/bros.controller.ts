@@ -18,6 +18,9 @@ const NEARBY_METERS = 300
 /** Додаток оновлює позицію кожні 5 секунд; хто закрив екран, зникає майже одразу */
 const NEARBY_SECONDS = 30
 const FEED_PAGE = 20
+/** Відкритий додаток питає стан кожні 15 секунд; два пропущені запити ще не офлайн */
+const ONLINE_SECONDS = 40
+const SEEN = `u.last_seen_at as seen_at, coalesce(u.last_seen_at > now() - interval '${ONLINE_SECONDS} seconds', false) as online`
 const NO_BRO = 'Цієї людини немає у твоїй братві'
 const NAME = `coalesce(u.name, 'Без імені')`
 /** Початок ключа: нова аватарка має нову адресу, тому браузер може пам'ятати її довго */
@@ -34,15 +37,18 @@ export class BrosController {
 
   /** Усе для екрана «Братва», кнопки «Я в залі» й вікна із заявкою. Додаток питає це кожні 15 секунд. */
   @Get()
-  async state(@CurrentUser() user: AuthUser) {
+  async state(@CurrentUser() user: AuthUser, @Query('here') here: unknown) {
+    // here=1 — додаток зараз на екрані. Запит у фоні, наприклад після сповіщення, заходом не рахуємо.
+    if (here === '1') await this.db.pool.query(`update users set last_seen_at = now() where id = $1 and (last_seen_at is null or last_seen_at < now() - interval '10 seconds')`, [user.id])
     const [me, bros] = await Promise.all([
       this.db.pool.query(`select u.id, u.name, u.bio, ${AVATAR}, u.invite_code as code, p.since as gym_since, (select max(created_at) from month_posts where user_id = u.id) as posted_at from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [user.id]),
       this.db.pool.query<{ status: string; mine: boolean }>(
         `select u.id, ${NAME} as name, case when ${OPEN} then left(u.avatar_key, 8) end as avatar, case when ${OPEN} then u.bio end as bio, b.status, b.requested_by = $1 as mine, case when b.status = 'accepted' then p.since end as gym_since,
+           case when b.status = 'accepted' then u.last_seen_at end as seen_at, b.status = 'accepted' and coalesce(u.last_seen_at > now() - interval '${ONLINE_SECONDS} seconds', false) as online,
            case when b.status = 'accepted' and p.user_id is not null and g.user_id is not null then json_build_object('lat', g.lat, 'lon', g.lon) end as place
          from bros b join users u on u.id = b.bro_id left join gym_presence p on p.user_id = u.id and p.until > now()
            left join gym_places g on g.user_id = u.id and g.expires_at > now()
-         where b.user_id = $1 and (b.status <> 'declined' or b.requested_by = $1) order by p.since is null, lower(u.name), u.id`, [user.id]),
+         where b.user_id = $1 and (b.status <> 'declined' or b.requested_by = $1) order by p.since is null, u.last_seen_at > now() - interval '${ONLINE_SECONDS} seconds' is not true, lower(u.name), u.id`, [user.id]),
     ])
     const pick = (f: (b: { status: string; mine: boolean }) => boolean) => bros.rows.filter(f).map(({ status: _s, mine: _m, ...b }) => b)
     // Відхилену заявку відправник бачить як «чекає»: про відмову не повідомляємо
@@ -216,7 +222,7 @@ export class BrosController {
   async person(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     if (!v.isUuid(id) || (id !== user.id && !(await this.isBro(user.id, id)))) throw new NotFoundException(NO_BRO)
     const [who, month, lifts, post] = await Promise.all([
-      this.db.pool.query(`select u.id, ${NAME} as name, u.bio, ${AVATAR}, p.since as gym_since from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [id]),
+      this.db.pool.query(`select u.id, ${NAME} as name, u.bio, ${AVATAR}, ${SEEN}, p.since as gym_since from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [id]),
       this.db.pool.query(`select count(distinct workout_id)::int as workouts, round(coalesce(sum(load * reps) filter (where external), 0))::float8 as tonnage, max(at) as last_at from (${SETS}) s where user_id = $3`, [user.id, 30, id]),
       this.db.pool.query(`select exercise as name, round(max(e1rm)::numeric, 1)::float8 as e1rm from (${SETS}) s where user_id = $3 and external and e1rm > 0 group by exercise order by max(e1rm) desc limit 6`, [user.id, 90, id]),
       this.db.pool.query('select month::text, weight_from, weight_to, workouts, tonnage, sets, lifts, created_at from month_posts where user_id = $1 order by month desc limit 1', [id]),

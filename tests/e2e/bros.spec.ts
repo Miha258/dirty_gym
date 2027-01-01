@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { API, type Client, quickUser, uniqueEmail } from '../integration/helpers.ts'
+import { API, type Client, owner, quickUser, uniqueEmail } from '../integration/helpers.ts'
 
 test.skip(!process.env.E2E_URL || !API, 'потрібен сервер: docker compose up, API_TEST_URL і E2E_URL')
 
@@ -168,11 +168,22 @@ test('профіль: фото й опис видно другові, фото �
 
   await b.goto('/app/bros')
   await expect(b.getByRole('region', { name: 'Моя братва' }).locator('img')).toHaveJSProperty('naturalWidth', 512)
+  await expect(b.getByRole('region', { name: 'Моя братва' })).toContainText('онлайн')
+  await shot(b, 'online')
   await b.getByRole('button', { name: /^Міша/ }).click()
   const card = b.getByRole('dialog', { name: 'Міша' })
   await expect(card).toContainText('Ціль: жим 100 кг')
   await expect(card.locator('img')).toHaveJSProperty('complete', true)
+  await expect(card).toContainText('онлайн')
   await shot(b, 'friend')
+  // Міша закриває додаток: за пів хвилини він офлайн, час останнього заходу видно
+  await a.goto('about:blank')
+  await owner.query(`update users set last_seen_at = now() - interval '12 minutes' where id = $1`, [ua.id])
+  await b.getByRole('button', { name: 'Закрити' }).click()
+  await b.reload()
+  await expect(b.getByRole('region', { name: 'Моя братва' })).toContainText('офлайн · 12 хв тому')
+  await shot(b, 'offline')
+  await a.goto('/app')
 
   await a.getByRole('link', { name: 'Братва' }).click()
   await a.getByRole('button', { name: 'Мій профіль' }).click()

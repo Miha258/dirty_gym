@@ -29,3 +29,5 @@ export function ago(iso: string, now = Date.now()): string {
   const min = Math.floor((now - new Date(iso).getTime()) / 60_000)
   return min < 1 ? 'щойно' : min < 60 ? `${min} хв тому` : min < 1440 ? `${Math.floor(min / 60)} год тому` : day(iso)
 }
+/** Останній захід: понад добу тому показуємо дату й годину */
+export const seen = (iso: string, now = Date.now()) => now - new Date(iso).getTime() < 86_400_000 ? ago(iso, now) : `${day(iso)} о ${time(iso)}`
