@@ -9,8 +9,11 @@ self.addEventListener('push', (event) => {
     open.forEach((c) => c.postMessage({ type: 'push', kind: m.kind }))
     // У відкритому додатку заявку показує вікно з кнопками. Safari за «тихі» сповіщення відбирає дозвіл, тому там показуємо завжди.
     if (m.kind === 'request' && !safari && open.some((c) => c.visibilityState === 'visible')) return
-    await self.registration.showNotification(m.title ?? 'Dirty Gym', {
-      body: m.body, tag: m.tag, icon: '/icon-192.png', data: m, lang: 'uk',
+    // Жіноча версія каже «банда» (src/ui/look.ts)
+    const her = await caches.match('/her', { cacheName: 'look' }).catch(() => null)
+    const say = (text) => (her ? text?.replaceAll('братв', 'банд').replaceAll('Братв', 'Банд') : text)
+    await self.registration.showNotification(say(m.title) ?? 'Dirty Gym', {
+      body: say(m.body), tag: m.tag, icon: her ? '/her/icon-192.png' : '/icon-192.png', data: m, lang: 'uk',
       // «Завершено» заміняє «у залі», але має дзенькнути знову
       renotify: m.kind === 'gym',
       actions: m.kind === 'request' ? [{ action: 'accept', title: 'Прийняти' }, { action: 'decline', title: 'Відхилити' }] : [],

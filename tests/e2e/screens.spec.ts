@@ -13,18 +13,18 @@ const history = backup(
   [40, 5].map((ago, i) => ({ id: daysAgo(ago, 12).slice(0, 10), updated_at: daysAgo(ago), deleted_at: null, chest: 100 + i, waist: 86 - i, hips: 98, biceps: 36 + i / 2, thigh: null, calf: null })),
 )
 
-for (const theme of ['dark', 'light'] as const) {
-  test(`екрани без помилок і горизонтального переповнення: ${theme}`, async ({ page }, info) => {
+for (const [name, sex, theme] of [['dark', 'm', 'dark'], ['light', 'm', 'light'], ['her', 'f', 'light'], ['her-dark', 'f', 'dark']] as const) {
+  test(`екрани без помилок і горизонтального переповнення: ${name}`, async ({ page }, info) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()))
     if (info.project.name === 'android') await page.setViewportSize({ width: 360, height: 640 })
-    await page.addInitScript((t) => localStorage.setItem('theme', t), theme)
+    await page.addInitScript(([s, t]) => { localStorage.setItem('sex', s); localStorage.setItem('theme', t) }, [sex, theme])
     await restore(page, history)
-    const shot = async (name: string, fullPage = true) => {
+    const shot = async (screen: string, fullPage = true) => {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-      expect(over, `${name}: горизонтальне переповнення`).toBeLessThanOrEqual(0)
-      await page.screenshot({ path: `test-results/shots/${info.project.name}-${theme}-${name}.png`, fullPage })
+      expect(over, `${screen}: горизонтальне переповнення`).toBeLessThanOrEqual(0)
+      await page.screenshot({ path: `test-results/shots/${info.project.name}-${name}-${screen}.png`, fullPage })
     }
     await page.waitForTimeout(3600)
     await shot('more')

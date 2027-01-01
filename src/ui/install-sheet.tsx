@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { barBelow, install, ios, menuFirst, useInstall } from './install-state.ts'
+import { APP_ICON } from './look.ts'
 import { Icon, Sheet, type IconName } from './kit.tsx'
 
 const Mark = ({ icon }: { icon: IconName }) => <span className="mx-0.5 inline-grid size-7 place-items-center rounded-lg bg-raised align-middle text-accent-text"><Icon name={icon} size={18} /></span>
@@ -23,7 +24,7 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
     <Sheet title={ios ? 'Встанови за 3 кроки' : 'Встанови Dirty Gym'} onClose={onClose}>
       {/* Відкривається сама, тому фокус не на кнопці */}
       <div className="space-y-4 outline-none" tabIndex={-1} data-autofocus>
-        {!ios && <div className="flex items-center gap-3"><img src="/icon-192.png" alt="" className="size-14 rounded-2xl" /><p className="text-muted">Відкривається з іконки на весь екран і працює в залі без інтернету.</p></div>}
+        {!ios && <div className="flex items-center gap-3"><img src={APP_ICON} alt="" className="size-14 rounded-2xl" /><p className="text-muted">Відкривається з іконки на весь екран і працює в залі без інтернету.</p></div>}
         {ready
           ? <button type="button" className="btn btn-main !min-h-14 w-full" onClick={() => void install().then(onClose)}>Встановити</button>
           : <>

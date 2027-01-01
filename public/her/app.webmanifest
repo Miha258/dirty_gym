@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Dirty Gym",
+  "short_name": "Dirty Gym",
+  "description": "Щоденник тренувань: підхід одним дотиком, порада з вагою, результати твоєї банди",
+  "lang": "uk",
+  "start_url": "/app",
+  "scope": "/",
+  "screenshots": [
+    { "src": "/her/today.webp", "sizes": "780x1500", "type": "image/webp", "form_factor": "narrow" },
+    { "src": "/her/progress.webp", "sizes": "780x1500", "type": "image/webp", "form_factor": "narrow" }
+  ],
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff3f8",
+  "theme_color": "#fff3f8",
+  "icons": [
+    { "src": "/her/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/her/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/her/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

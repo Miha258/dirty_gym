@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { startWith } from './helpers.ts'
 
 // Решта тестів працює з відкладеною пропозицією, див. playwright.config.ts
-test.use({ storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'account', value: '{"id":"local","email":"local@example.com"}' }] }] } })
+test.use({ storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'account', value: '{"id":"local","email":"local@example.com"}' }, { name: 'sex', value: 'm' }] }] } })
 const sheet = (p: Page) => p.getByRole('dialog', { name: /^Встанови/ })
 
 test('пропонує встановлення при першому відкритті, потім не набридає', async ({ page }, info) => {

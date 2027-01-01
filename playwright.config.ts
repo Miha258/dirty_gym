@@ -9,13 +9,13 @@ const local = [{ name: 'account', value: JSON.stringify({ id: 'local', email: 'l
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: url ? /(cloud|bros|nomail)\.spec\.ts/ : /(workout|voice|screens|dirt|install|landing)\.spec\.ts/,
+  testMatch: url ? /(cloud|bros|nomail)\.spec\.ts/ : /(workout|voice|screens|look|dirt|install|landing)\.spec\.ts/,
   fullyParallel: true,
   workers: 4,
   timeout: 20_000,
   reporter: 'list',
-  // Пропозиція встановити додаток і вітання перекривали б екран; їх перевіряють install.spec.ts та bros.spec.ts
-  use: { storageState: { cookies: [], origins: [{ origin: url ?? 'http://localhost:4173', localStorage: [{ name: 'install-later', value: '9999999999999' }, { name: 'intro', value: '1' }, ...(url ? [] : local)] }] }, baseURL: url ?? 'http://localhost:4173', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' },
+  // Запитання «Хто ти?», пропозиція встановити додаток і вітання перекривали б екран; їх перевіряють look.spec.ts, install.spec.ts та bros.spec.ts
+  use: { storageState: { cookies: [], origins: [{ origin: url ?? 'http://localhost:4173', localStorage: [{ name: 'install-later', value: '9999999999999' }, { name: 'intro', value: '1' }, { name: 'sex', value: 'm' }, ...(url ? [] : local)] }] }, baseURL: url ?? 'http://localhost:4173', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' },
   projects: [
     { name: 'android', use: { ...devices['Pixel 7'], channel: 'chrome', locale: 'uk-UA' } },
     { name: 'iphone', use: { ...devices['iPhone 13'], locale: 'uk-UA' } },

@@ -24,7 +24,7 @@ export default defineConfig({
         lang: 'uk',
         start_url: '/app',
         // Повні картки в системному вікні встановлення на Android
-        screenshots: ['today', 'feed'].map((n) => ({ src: `landing/${n}.webp`, sizes: '780x1500', type: 'image/webp', form_factor: 'narrow' })),
+        screenshots: ['today', 'progress'].map((n) => ({ src: `landing/${n}.webp`, sizes: '780x1500', type: 'image/webp', form_factor: 'narrow' })),
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#071229',

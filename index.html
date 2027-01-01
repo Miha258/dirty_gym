@@ -13,7 +13,12 @@
     <meta property="og:title" content="Dirty Gym" />
     <meta property="og:description" content="Щоденник силових: підхід одним дотиком, порада з вагою, результати братви" />
     <script>
-      try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light' } catch {}
+      try {
+        const her = localStorage.getItem('sex') === 'f'
+        const look = document.documentElement.dataset
+        if (her) look.sex = 'f'
+        look.theme = localStorage.getItem('theme') ?? (her ? 'light' : 'dark')
+      } catch {}
     </script>
   </head>
   <body>

@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { wipeLocal } from '../../db/repo.ts'
 import { db, SYNC_TABLES } from '../../db/db.ts'
+import { by, LOGO } from '../../ui/look.ts'
+import { SexSwitch } from '../../ui/sex.tsx'
 import { forgotPassword, serverOptions, type ServerOptions, signIn, signOut, signUp, syncNow, useSync } from '../../sync/service.ts'
 
 const Screen = ({ children }: { children?: ReactNode }) => (
   <main className="pt-safe mx-auto grid min-h-dvh max-w-sm content-center gap-6 px-5 pb-10">
-    <div className="text-center"><img src="/icon.svg" alt="" className="mx-auto size-20" /><h1 className="h1 mt-3">Dirty Gym</h1></div>
+    <div className="text-center"><img src={LOGO} alt="" className="mx-auto size-20" /><h1 className="h1 mx-auto mt-3">Dirty Gym</h1></div>
     {children}
   </main>
 )
@@ -45,6 +47,7 @@ function Login() {
   return (
     <Screen>
       <div className="space-y-4">
+        <SexSwitch />
         {s.expired && <p className="text-center text-warn">Сесія завершилась. Увійди знову: дані на пристрої збережено.</p>}
         {options?.google && <>
           <a href="/api/auth/google" className="btn w-full !bg-white !text-[#1f1f1f]"><GoogleLogo />Увійти через Google</a>
@@ -59,7 +62,7 @@ function Login() {
         {up && options?.mail === false && <p className="text-[14px] text-muted">Збережи пароль: відновити його самостійно поки не можна.</p>}
         <div className="flex flex-wrap justify-center gap-x-6 text-muted">
           <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => { setMode(up ? 'in' : 'up'); setMessage(null) }}>{up ? 'У мене вже є акаунт' : 'Створити акаунт'}</button>
-          {!up && options?.mail && <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-45" disabled={busy || !mail} onClick={() => void run(() => forgotPassword(mail))}>Забув пароль</button>}
+          {!up && options?.mail && <button type="button" className="min-h-11 underline underline-offset-4 disabled:opacity-45" disabled={busy || !mail} onClick={() => void run(() => forgotPassword(mail))}>{by('Забув пароль', 'Забула пароль')}</button>}
         </div>
       </div>
     </Screen>

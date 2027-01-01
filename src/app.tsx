@@ -13,6 +13,8 @@ import { TodayPage } from './features/today/TodayPage.tsx'
 import { startSync, useSync } from './sync/service.ts'
 import { InstallOffer } from './ui/install.tsx'
 import { Icon, ToastProvider, type IconName } from './ui/kit.tsx'
+import { gang, sex } from './ui/look.ts'
+import { AskSex } from './ui/sex.tsx'
 import { useIntro } from './ui/tour.tsx'
 import { watchStrip } from './ui/strip.ts'
 import { useUpdate } from './ui/update.ts'
@@ -28,7 +30,7 @@ const FeedPage = lazy(() => import('./features/bros/FeedPage.tsx').then((m) => (
 const BrosPage = lazy(() => import('./features/bros/BrosPage.tsx').then((m) => ({ default: m.BrosPage })))
 const ExercisesPage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.ExercisesPage })))
 
-const TABS: [string, string, IconName][] = [['/', 'Сьогодні', 'today'], ['/progress', 'Прогрес', 'progress'], ['/history', 'Історія', 'history'], ['/bros', 'Братва', 'people'], ['/feed', 'Грязнульки', 'feed'], ['/more', 'Ще', 'more']]
+const TABS: [string, string, IconName][] = [['/', 'Сьогодні', 'today'], ['/progress', 'Прогрес', 'progress'], ['/history', 'Історія', 'history'], ['/bros', gang('Братва'), 'people'], ['/feed', 'Грязнульки', 'feed'], ['/more', 'Ще', 'more']]
 const active = (tab: string, path: string) => (tab === '/' ? path === '/' : path.startsWith(tab) || (tab === '/progress' && path === '/body'))
 
 function App({ needRefresh, update }: { needRefresh: boolean; update: () => void }) {
@@ -96,6 +98,8 @@ function Root() {
 export function start(root: HTMLElement) {
   // Код запрошення ховаємо до перемальовування: вхід може змінити адресу
   takeBroFromLink()
+  // Відповідь перезавантажує сторінку. Service worker до неї не ставимо: WebKit губить його кеш, якщо перезавантажити посеред встановлення.
+  if (!sex) return createRoot(root).render(<StrictMode><AskSex /></StrictMode>)
   // Просимо браузер не видаляти дані, коли бракує місця
   void navigator.storage?.persist?.()
   startSync()

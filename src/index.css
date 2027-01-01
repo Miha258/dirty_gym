@@ -40,6 +40,44 @@
   --series-1: #2563eb;
 }
 
+/* Жіноча версія: біло-рожева; темна тема сливова */
+:root[data-sex='f'] {
+  --page: #1d0a16;
+  --surface: #311226;
+  --raised: #4b1e3a;
+  --ink: #fff2f8;
+  --muted: #e3adc8;
+  --line: #5a2746;
+  --axis: #87496d;
+  --accent: #db1f77;
+  --accent-text: #ff8fc2;
+  --good: #ff8fc2;
+  --warn: #fbbf4a;
+  /* Помилки цегляні, щоб не губились серед рожевого */
+  --bad: #ff9a85;
+  --series-1: #f0559c;
+  --glow: #5c1442;
+  --shine: #e7a6ff;
+  --round: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+:root[data-sex='f'][data-theme='light'] {
+  --page: #fff3f8;
+  --surface: #ffffff;
+  --raised: #ffe1ed;
+  --ink: #3b0d26;
+  --muted: #85496a;
+  --line: #ffd0e3;
+  --axis: #dfa3c0;
+  --accent: #db1f77;
+  --accent-text: #c2185b;
+  --good: #c2185b;
+  --warn: #8a5200;
+  --bad: #a3151c;
+  --series-1: #db1f77;
+  --glow: #ffc4de;
+  --shine: #8e1a9c;
+}
+
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
@@ -53,7 +91,7 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--round, system-ui), -apple-system, 'Segoe UI', sans-serif;
 }
 
 @layer base {
@@ -82,6 +120,18 @@
   .chip:active { scale: 0.94; }
   .chip[aria-pressed='true'], .chip[aria-current='true'] { background: var(--ink); color: var(--page); }
   .h1 { font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+  :root[data-sex='f'] body { min-height: 100dvh; background: radial-gradient(130% 460px at 100% 90px, var(--glow), transparent 72%) no-repeat, radial-gradient(90% 380px at 0 420px, color-mix(in srgb, var(--glow) 55%, transparent), transparent 75%) no-repeat, var(--page); }
+  :root[data-sex='f'] .card { border-radius: 22px; box-shadow: 0 6px 22px rgb(219 31 119 / 0.1), inset 0 0 0 1px var(--line); }
+  :root[data-sex='f'] :is(.btn, .field) { border-radius: 999px; }
+  :root[data-sex='f'] textarea.field { border-radius: 22px; }
+  :root[data-sex='f'] .btn-main { background: linear-gradient(110deg, var(--accent), #a8209c); box-shadow: 0 6px 18px rgb(219 31 119 / 0.32); }
+  :root[data-sex='f'] .chip:is([aria-pressed='true'], [aria-current='true']) { background: var(--accent); color: var(--accent-ink); }
+  :root[data-sex='f'] .h1 { width: fit-content; background: linear-gradient(100deg, var(--accent-text), var(--shine)); background-clip: text; color: transparent; }
+  /* Екран «Хто ти?» однаковий, яка б версія не стояла */
+  .pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px 20px; font-size: 17px; transition: filter 0.2s; }
+  .pick:active { filter: brightness(0.94); }
+  .pick-her { background: radial-gradient(120% 90% at 85% 0, #ffb3d5, transparent 70%), #fff3f8; color: #85153f; }
+  .pick-him { background: radial-gradient(120% 90% at 15% 100%, #15398a, transparent 70%), #071229; color: #dbe8ff; }
   .h2 { font-size: 17px; line-height: 1.3; font-weight: 650; }
 }
 .no-scrollbar { scrollbar-width: none; }

@@ -66,7 +66,7 @@ export class BrosController {
     const b = v.object(body)
     await this.limit(res, `bro:${user.id}`, 60, 3600)
     const target = b.code !== undefined ? (await this.byCode(v.text(b.code, 'code', 40))).id : await this.nearbyPerson(user.id, b.nearby)
-    if (target === user.id) throw new ConflictException('Це твоє посилання. Надішли його другу.')
+    if (target === user.id) throw new ConflictException('Це твоє посилання. Надішли його комусь іншому.')
     const status = await this.db.tx(async (tx) => {
       const old = await this.lockPair(tx, user.id, target)
       if (old?.status === 'accepted') return 'accepted'

@@ -365,13 +365,20 @@ test('service worker показує сповіщення, а заявку у в�
   await deliver({ kind: 'request', title: 'Х хоче в братву', body: '', url: '/bros', tag: 'request:1', from: other.id })
   await refreshed
   expect(await shown(), 'заявка не дублюється сповіщенням').toEqual(['Петро у залі'])
+  // Жіноча версія говорить по-своєму й у сповіщеннях
+  await page.goto('/app/more')
+  await page.getByRole('button', { name: 'Дівчина' }).click()
+  await expect(page.getByRole('link', { name: 'Банда' })).toBeVisible()
+  await expect.poll(() => page.evaluate(async () => !!(await caches.match('/her', { cacheName: 'look' })))).toBe(true)
+  await deliver({ kind: 'accepted', title: 'Петро тепер у твоїй братві', body: '', url: '/bros', tag: 'accepted:1', from: other.id })
+  await expect.poll(shown).toContain('Петро тепер у твоїй банді')
 })
 
 test('новачок: вітання, підказки зі стрілками, підказки першого тренування — і лише один раз', async ({ browser }, info) => {
   test.setTimeout(60_000)
   const origin = new URL(process.env.E2E_URL!).origin
   const user = await quickUser()
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: 'install-later', value: '9999999999999' }] }] } })
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: 'install-later', value: '9999999999999' }, { name: 'sex', value: 'm' }] }] } })
   const [key, value] = user.cookie.split('=')
   await context.addCookies([{ name: key, value, url: origin }])
   const page = await context.newPage()

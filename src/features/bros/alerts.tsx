@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { Fragment, useState } from 'react'
 import { time } from '../../ui/format.ts'
 import { Sheet, useToast } from '../../ui/kit.tsx'
+import { by, gang } from '../../ui/look.ts'
 import { answer, rename, setGym, useBros } from './bros.ts'
 import { confetti } from '../../ui/confetti.ts'
 import { PlaceToggle, placeWanted, sendPlace } from './place.tsx'
@@ -21,10 +22,10 @@ export function RequestAlert() {
     setBusy(true)
     const e = await answer(bro.id, yes)
     setBusy(false)
-    if (e) { hide(); toast({ text: e, tone: 'bad' }) } else if (yes) toast({ text: `${bro.name} тепер у твоїй братві` })
+    if (e) { hide(); toast({ text: e, tone: 'bad' }) } else if (yes) toast({ text: `${bro.name} тепер у ${gang('твоїй братві')}` })
   }
   return (
-    <Sheet key={bro.id} title={`${bro.name} хоче в братву`} onClose={hide}>
+    <Sheet key={bro.id} title={`${bro.name} ${gang('хоче в братву')}`} onClose={hide}>
       <p className="text-muted">{SHARED}</p>
       <div className="mt-4 flex gap-2">
         <button type="button" className="btn flex-1" disabled={busy} onClick={() => void reply(false)}>Відхилити</button>
@@ -33,7 +34,7 @@ export function RequestAlert() {
     </Sheet>
   )
 }
-export const SHARED = 'Братва бачить, коли ти в залі, скільки ти тренуєшся, твої найкращі силові та пости в «Грязнульках». Вагу тіла — лише якщо додаси її до підсумку місяця, місце на карті — лише якщо ввімкнеш його.'
+export const SHARED = gang('Братва бачить, коли ти в залі, скільки ти тренуєшся, твої найкращі силові та пости в «Грязнульках». Вагу тіла — лише якщо додаси її до підсумку місяця, місце на карті — лише якщо ввімкнеш його.')
 
 export function NameSheet({ value = '', onClose }: { value?: string; onClose: () => void }) {
   const [name, setName] = useState(value)
@@ -42,7 +43,7 @@ export function NameSheet({ value = '', onClose }: { value?: string; onClose: ()
   return (
     <Sheet title="Як тебе називати?" onClose={onClose}>
       <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); const err = await rename(name); setBusy(false); if (err) setError(err); else onClose() }}>
-        <p className="text-muted">Це ім’я побачить братва. Email не бачить ніхто.</p>
+        <p className="text-muted">Це ім’я побачить {gang('братва')}. Email не бачить ніхто.</p>
         <input data-autofocus className="field" placeholder="Ім’я або кличка" aria-label="Ім’я" autoComplete="nickname" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
         {error && <p role="alert" className="text-bad">{error}</p>}
         <button className="btn btn-main w-full" disabled={busy || name.trim().length < 2}>Зберегти</button>
@@ -63,9 +64,9 @@ export function useEnterGym() {
   return async () => {
     if (data?.me.gym_since) return
     const e = await setGym(true)
-    if (e) return void (data?.bros.length && toast({ text: `Братва не отримала сповіщення. ${e}`, tone: 'bad' }))
+    if (e) return void (data?.bros.length && toast({ text: `${gang('Братва')} не отримала сповіщення. ${e}`, tone: 'bad' }))
     const lost = placeWanted() ? await sendPlace() : null
-    if (lost) toast({ text: `Братва не бачить тебе на карті. ${lost}`, tone: 'bad' })
+    if (lost) toast({ text: `${gang('Братва')} не бачить тебе на карті. ${lost}`, tone: 'bad' })
   }
 }
 /** Вийшов із залу = тренування закінчено. Працює й без мережі: тоді позначка зникне сама за кілька годин. */
@@ -78,11 +79,11 @@ export function LeaveGym({ workoutId }: { workoutId: string }) {
     setBusy(true)
     const here = data?.me.gym_since
     const minutes = await closeWorkout(workoutId)
-    if (minutes !== null) { confetti(); toast({ text: 'Гарно попрацював!' }); void navigate(`/history/${workoutId}`) }
+    if (minutes !== null) { confetti(); toast({ text: by('Гарно попрацював!', 'Гарно попрацювала!') }); void navigate(`/history/${workoutId}`) }
     const e = await setGym(false, minutes ?? undefined)
-    if (e && here) toast({ text: `Братва ще бачить тебе в залі. ${e}`, tone: 'bad' })
+    if (e && here) toast({ text: `${gang('Братва')} ще бачить тебе в залі. ${e}`, tone: 'bad' })
   }
-  return <button type="button" data-tour="leave" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я вийшов із залу</button>
+  return <button type="button" data-tour="leave" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я {by('вийшов', 'вийшла')} із залу</button>
 }
 /** Жива крапка біля назви тренування: братва бачить, що ти в залі */
 export const GymDot = () => useBros().data?.me.gym_since ? <span role="img" aria-label="Ти в залі" className="live-dot mr-2.5 flex-none" /> : null
@@ -98,11 +99,11 @@ export function GymStatus() {
   const leave = async () => { setBusy(true); const e = await setGym(false); setBusy(false); if (e) toast({ text: e, tone: 'bad' }) }
   return (
     <>
-      {!here && data.bros.length > 0 && <p className="!mt-2 text-center text-[14px] text-muted">Братва отримає сповіщення, що ти в залі</p>}
+      {!here && data.bros.length > 0 && <p className="!mt-2 text-center text-[14px] text-muted">{gang('Братва')} отримає сповіщення, що ти в залі</p>}
       {(here || others.length > 0) && (
         <section className="card space-y-3" aria-label="Зал">
           {/* Буває, коли тренування закрилось саме або його видалили */}
-          {here && <div className="flex items-center justify-between gap-3"><p><span className="live-dot mr-2.5" /><span className="font-semibold">Ти в залі</span> <span className="text-muted">з {time(here)}</span></p><button type="button" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я вийшов</button></div>}
+          {here && <div className="flex items-center justify-between gap-3"><p><span className="live-dot mr-2.5" /><span className="font-semibold">Ти в залі</span> <span className="text-muted">з {time(here)}</span></p><button type="button" className="btn flex-none !min-h-11" disabled={busy} onClick={() => void leave()}>Я {by('вийшов', 'вийшла')}</button></div>}
           {others.length > 0 && <p className="text-[14px] text-muted">Зараз у залі: {others.map((b, i) => <Fragment key={b.id}>{i > 0 && ', '}<Link to={`/bros?person=${b.id}`} className="inline-block py-1 text-ink underline underline-offset-4">{b.name}</Link></Fragment>)}</p>}
         </section>
       )}

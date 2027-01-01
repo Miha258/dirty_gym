@@ -55,7 +55,7 @@ export class AuthService {
     if (wait) tooMany(res, wait)
     const { rows } = await this.db.pool.query<{ id: string; password_hash: string | null }>('select id, password_hash from users where email = $1', [email])
     if (!(await verifyPassword(password, rows[0]?.password_hash ?? undefined))) {
-      throw new UnauthorizedException(`Неправильний email або пароль.${config.mailEnabled ? ' Якщо щойно зареєструвався, спершу підтвердь email за посиланням у листі.' : ''}`)
+      throw new UnauthorizedException(`Неправильний email або пароль.${config.mailEnabled ? ' Якщо акаунт новий, спершу підтвердь email за посиланням у листі.' : ''}`)
     }
     await this.limits.clear(key)
     await this.sessions.create(res, rows[0].id, req.headers['user-agent'])

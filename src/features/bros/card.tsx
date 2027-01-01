@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { day, kg, num, plural } from '../../ui/format.ts'
+import { by } from '../../ui/look.ts'
 import type { MonthPost } from './bros.ts'
 
 /** at — останній день із тридцяти */
@@ -9,7 +10,9 @@ const W = 1080
 const PAD = 72
 const ROW = 120
 const FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif"
-const [INK, MUTED, BLUE, TILE, LINE] = ['#f5f9ff', '#a3b8dc', '#7fb2ff', 'rgba(127,178,255,.13)', 'rgba(127,178,255,.22)']
+const [INK, MUTED, MARK, TILE, LINE] = by(['#f5f9ff', '#a3b8dc', '#7fb2ff', 'rgba(127,178,255,.13)', 'rgba(127,178,255,.22)'], ['#3b0d26', '#85496a', '#c2185b', 'rgba(255,255,255,.75)', 'rgba(219,31,119,.2)'])
+const BACK = by(['#15398a', '#0b1f4b', '#071229'], ['#ffb9d8', '#ffe1ed', '#fff8fb'])
+const LOGO_INK = by(['#fff', '#3f86ff'], ['#3b0d26', '#e0267d'])
 /** Той самий знак, що й у public/icon.svg */
 const D = 'M72 136h124l48 48v144l-48 48H72zM128 192v128h44l16-16v-96l-16-16z'
 const G = 'M316 136h76l48 48v32h-56v-8l-16-16h-28l-16 16v96l16 16h28l16-16v-14h-32v-48h88v86l-48 48h-76l-48-48V184z'
@@ -52,15 +55,15 @@ function draw(canvas: HTMLCanvasElement, c: Card) {
   const box = (left: number, y: number, w: number, h: number, r: number) => { x.beginPath(); x.roundRect(left, y, w, h, r); x.fill() }
 
   const bg = x.createLinearGradient(0, 0, W * 0.4, canvas.height)
-  bg.addColorStop(0, '#15398a'); bg.addColorStop(0.45, '#0b1f4b'); bg.addColorStop(1, '#071229')
+  bg.addColorStop(0, BACK[0]); bg.addColorStop(0.45, BACK[1]); bg.addColorStop(1, BACK[2])
   x.fillStyle = bg
   x.fillRect(0, 0, W, canvas.height)
 
   x.save()
   x.translate(PAD - 20, 40)
   x.scale(0.28, 0.28)
-  x.fillStyle = '#fff'; x.fill(new Path2D(D), 'evenodd')
-  x.fillStyle = '#3f86ff'; x.fill(new Path2D(G), 'evenodd')
+  x.fillStyle = LOGO_INK[0]; x.fill(new Path2D(D), 'evenodd')
+  x.fillStyle = LOGO_INK[1]; x.fill(new Path2D(G), 'evenodd')
   x.restore()
   text('Dirty Gym', PAD + 124, 126, 44, INK, 700)
   text(period(c), W - PAD, 126, 38, MUTED, 400, 'right')
@@ -82,9 +85,9 @@ function draw(canvas: HTMLCanvasElement, c: Card) {
     const width = text(l.value, W - PAD, y + 78, 54, INK, 800, 'right')
     text(l.title, PAD, y + 54, 46, INK, 600, 'left', W - PAD * 2 - width - 32)
     const note = text(l.note, PAD, y + 102, 38, MUTED)
-    if (l.gain) text(l.gain, PAD + note + 18, y + 102, 38, BLUE, 700)
+    if (l.gain) text(l.gain, PAD + note + 18, y + 102, 38, MARK, 700)
   }
-  if (lifts.length) text(lifts.length > 1 ? 'Найкращі підходи' : 'Найкращий підхід', PAD, afterStats + 72, 44, BLUE, 700)
+  if (lifts.length) text(lifts.length > 1 ? 'Найкращі підходи' : 'Найкращий підхід', PAD, afterStats + 72, 44, MARK, 700)
   lifts.forEach((l, i) => row(l, afterStats + 100 + i * ROW, i > 0))
   weight.forEach((l) => row(l, afterLifts + 30, lifts.length > 0))
   text(location.host, W / 2, canvas.height - 44, 36, MUTED, 400, 'center')

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../sync/api.ts'
 import { Icon, useToast } from '../../ui/kit.tsx'
+import { gang } from '../../ui/look.ts'
 import { ios } from '../../ui/install-state.ts'
 import { act, type Place, setPlace, useBros } from './bros.ts'
 
@@ -36,7 +37,7 @@ export function PlaceToggle() {
   }
   return (
     <button type="button" role="switch" aria-checked={on} disabled={busy} onClick={() => void toggle()} className="card flex w-full items-center gap-3 text-left">
-      <span className="min-w-0 flex-1"><span className="block font-medium">Показувати моє місце</span><span className="block text-[14px] text-muted">Братва побачить на карті, де ти тренуєшся, поки ти в залі</span></span>
+      <span className="min-w-0 flex-1"><span className="block font-medium">Показувати моє місце</span><span className="block text-[14px] text-muted">{gang('Братва побачить на карті, де ти тренуєшся, поки ти в залі')}</span></span>
       <span aria-hidden className={`flex h-8 w-13 flex-none items-center rounded-full p-1 transition-colors ${on ? 'bg-accent' : 'bg-raised'}`}><span className={`size-6 rounded-full bg-white transition-transform duration-300 ease-[var(--spring)] ${on ? 'translate-x-5' : ''}`} /></span>
     </button>
   )
@@ -62,7 +63,7 @@ export function PlaceMap({ place, name }: { place: Place; name: string }) {
           {tiles.map(([tx, ty]) => <img key={`${zoom}/${tx}/${ty}`} alt="" draggable={false} referrerPolicy="origin" width={TILE} height={TILE} className="absolute max-w-none" style={{ left: `calc(50% + ${Math.round((tx - x) * TILE)}px)`, top: `calc(50% + ${Math.round((ty - y) * TILE)}px)` }}
             src={`https://tile.openstreetmap.org/${zoom}/${((tx % n) + n) % n}/${ty}.png`} />)}
         </div>
-        <span aria-hidden className="live-dot !absolute top-1/2 left-1/2 -mt-2.5 -ml-2.5 !size-5 border-3 border-white !bg-[#2563eb]" />
+        <span aria-hidden className="live-dot !absolute top-1/2 left-1/2 -mt-2.5 -ml-2.5 !size-5 border-3 border-white !bg-accent" />
         <div className="absolute top-2 right-2 flex flex-col gap-2">
           <button type="button" className="grid size-11 place-items-center rounded-xl bg-surface disabled:opacity-40" aria-label="Наблизити" disabled={zoom >= 19} onClick={() => setZoom(zoom + 1)}><Icon name="plus" size={20} /></button>
           <button type="button" className="grid size-11 place-items-center rounded-xl bg-surface disabled:opacity-40" aria-label="Віддалити" disabled={zoom <= 11} onClick={() => setZoom(zoom - 1)}><Icon name="minus" size={20} /></button>

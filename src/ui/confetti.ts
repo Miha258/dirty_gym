@@ -1,7 +1,9 @@
+import { by } from './look.ts'
+
 /** false, якщо людина ввімкнула на телефоні «Зменшення руху» */
 export const lively = () => !matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const COLORS = ['#ffffff', '#3f86ff', '#7fb2ff', '#2563eb', '#fbbf4a']
+const COLORS = by(['#ffffff', '#3f86ff', '#7fb2ff', '#2563eb', '#fbbf4a'], ['#ff4f9f', '#ff8fc2', '#db1f77', '#c86bff', '#ffc94d'])
 /** Залп конфеті. Дотиків не перехоплює, прибирає за собою сам. */
 export function confetti() {
   if (!lively()) return
@@ -13,6 +15,8 @@ export function confetti() {
     const bit = document.createElement('i')
     const size = 6 + Math.random() * 7
     bit.style.cssText = `position:absolute;left:50%;top:38%;width:${size}px;height:${size * (Math.random() < 0.5 ? 1 : 0.45)}px;border-radius:2px;background:${COLORS[Math.floor(Math.random() * COLORS.length)]}`
+    // Жіноча версія сипле ще й сердечками
+    if (by(false, Math.random() < 0.5)) { bit.style.color = bit.style.background; bit.style.background = 'none'; bit.style.font = `normal ${size * 2.4}px/1 system-ui`; bit.textContent = '♥\ufe0e' }
     layer.append(bit)
     const angle = Math.random() * Math.PI * 2
     const far = 70 + Math.random() * 170

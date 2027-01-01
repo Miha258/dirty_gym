@@ -9,15 +9,10 @@ import { isFallbackRemembered, resetFallback } from '../../voice/recognizer.ts'
 import { plural, time } from '../../ui/format.ts'
 import { InstallRow } from '../../ui/install.tsx'
 import { Empty, Icon, Page, Segmented, Sheet, useToast } from '../../ui/kit.tsx'
+import { applyTheme, gang, type Theme } from '../../ui/look.ts'
+import { SexSwitch } from '../../ui/sex.tsx'
 import { setIntro } from '../../ui/tour.tsx'
 import { ExerciseForm, ExercisePicker, useExercises } from '../shared.tsx'
-
-type Theme = 'dark' | 'light'
-export function applyTheme(t: Theme) {
-  localStorage.setItem('theme', t)
-  document.documentElement.dataset.theme = t
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#071229' : '#edf3ff')
-}
 
 declare const __BUILD__: string
 const VERSION = new Date(__BUILD__).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -33,7 +28,7 @@ export function MorePage() {
       <Link to="/more/templates" className={nav}>Шаблони тренувань</Link>
       <Link to="/more/exercises" className={nav}>Мої вправи</Link>
       <Account />
-      <section className="card space-y-3"><h2 className="h2">Вигляд</h2><Segmented label="Тема" value={theme} options={[['dark', 'Темна'], ['light', 'Світла']]} onChange={(t) => { applyTheme(t); setTheme(t) }} /></section>
+      <section className="card space-y-3"><h2 className="h2">Вигляд</h2><SexSwitch /><Segmented label="Тема" value={theme} options={[['dark', 'Темна'], ['light', 'Світла']]} onChange={(t) => { applyTheme(t); setTheme(t) }} /></section>
       <section className="card space-y-2">
         <h2 className="h2">Голосовий ввід</h2>
         <p className="text-muted">Скажи «80 на 10», «три по десять з вагою 60», «ще раз» або «скасуй». Можна почати з назви вправи.</p>
@@ -75,7 +70,7 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Видалити акаунт?" onClose={onClose}>
       <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(await deleteAccount(byPassword ? { password: proof } : { email: proof })); setBusy(false) }}>
-        <p className="text-muted">Дані на сервері, братву й фото буде видалено назавжди. Тренування на цьому пристрої залишаться й перейдуть у новий акаунт, якщо створиш його тут.</p>
+        <p className="text-muted">{gang('Дані на сервері, братву й фото буде видалено назавжди. Тренування на цьому пристрої залишаться й перейдуть у новий акаунт, якщо створиш його тут.')}</p>
         {byPassword !== null && (byPassword
           ? <input className="field" type="password" autoComplete="current-password" placeholder="Пароль" aria-label="Пароль для підтвердження" value={proof} onChange={(e) => setProof(e.target.value)} />
           : <input className="field" type="email" autoComplete="off" placeholder="Впиши свій email" aria-label="Email для підтвердження" value={proof} onChange={(e) => setProof(e.target.value)} />)}

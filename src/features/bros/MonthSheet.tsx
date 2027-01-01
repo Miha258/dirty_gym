@@ -7,6 +7,7 @@ import { dateKey } from '../../domain/stats.ts'
 import { syncNow } from '../../sync/service.ts'
 import { saveFile } from '../../ui/file.ts'
 import { Sheet, useToast } from '../../ui/kit.tsx'
+import { gang } from '../../ui/look.ts'
 import { useExercises } from '../shared.tsx'
 import { type Lift, postMonth, useBros } from './bros.ts'
 import { cardFile, MonthCard } from './card.tsx'
@@ -68,7 +69,7 @@ export function MonthSheet({ ask, onClose }: { ask?: string; onClose: () => void
     <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">{list.map(([k, label]) => <button key={k} type="button" className={chip} aria-pressed={on(k)} onClick={() => toggle(k)}>{label}</button>)}</div>
   )
   return (
-    <Sheet title={ask ? 'Покажи братві свій місяць' : 'Мій місяць'} onClose={onClose}>
+    <Sheet title={ask ? gang('Покажи братві свій місяць') : 'Мій місяць'} onClose={onClose}>
       <MonthCard card={{ ...post, name: me?.name ?? 'Мій місяць', at: at.toISOString() }} canvasRef={canvas} className="mx-auto max-h-[44dvh] max-w-full" />
       <div role="group" aria-label="Що показати" className="mt-3 space-y-2">
         <p className="text-[14px] text-muted">Обери, що показати:</p>
@@ -82,9 +83,9 @@ export function MonthSheet({ ask, onClose }: { ask?: string; onClose: () => void
           setBusy(false)
           if (e) return toast({ text: e, tone: 'bad' })
           void syncNow()
-          toast({ text: 'Братва бачить твій місяць', action: { label: 'Глянути', run: () => void navigate('/feed') } })
+          toast({ text: gang('Братва бачить твій місяць'), action: { label: 'Глянути', run: () => void navigate('/feed') } })
           onClose()
-        }}>Показати братві</button>
+        }}>{gang('Показати братві')}</button>
         <button type="button" className="btn w-full" disabled={empty} onClick={async () => { try { await saveFile(await cardFile(canvas.current!)) } catch { toast({ text: 'Не вдалося зберегти картинку', tone: 'bad' }) } }}>Надіслати картинку</button>
         {ask && <button type="button" className="min-h-11 w-full text-muted" onClick={onClose}>Не зараз</button>}
       </div>
