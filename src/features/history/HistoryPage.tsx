@@ -9,6 +9,7 @@ import { day, kg, plural, setLabel } from '../../ui/format.ts'
 import { Empty, Icon, Page, Sheet, useToast } from '../../ui/kit.tsx'
 import { recordLabel, Tile } from '../progress/ProgressPage.tsx'
 import { useExercises } from '../shared.tsx'
+import { Calendar } from './Calendar.tsx'
 import { SetList } from '../today/ActiveWorkout.tsx'
 import { SetEditor } from '../today/sheets.tsx'
 
@@ -37,6 +38,7 @@ export function HistoryPage() {
   if (open) return <GroupPage key={open.key} group={open} />
   return (
     <Page title="Історія">
+      <Calendar groups={groups} />
       {!groups.length && <Empty title="Тренувань ще немає">Запиши перший підхід, і тренування з’явиться тут.</Empty>}
       {groups.map(({ key, title, entries: [last, ...older] }) => (
         <Link key={key} to={older.length ? groupLink(key) : `/history/${last.workout.id}`} className="card block active:brightness-95">
@@ -44,7 +46,7 @@ export function HistoryPage() {
           <span className="line-clamp-2 text-[14px] text-muted">{last.exercises.map((e) => e.exercise.name).join(', ')}</span>
           {older.length ? (
             <span className="mt-2 flex items-center gap-2 border-t border-line pt-2 text-[14px]">
-              <span className="min-w-0 flex-1"><span className="font-semibold">{plural(older.length + 1, 'тренування', 'тренування', 'тренувань')}</span><span className="block truncate text-muted">Раніше: {older.slice(0, 3).map((e) => day(e.workout.started_at)).join(', ')}{older.length > 3 && ` і ще ${older.length - 3}`}</span></span>
+              <span className="min-w-0 flex-1"><span className="font-semibold">{plural(older.length + 1, 'тренування', 'тренування', 'тренувань')}</span><span className="block truncate text-muted">Раніше: {older.slice(0, 2).map((e) => day(e.workout.started_at)).join(', ')}{older.length > 2 && ` і ще ${older.length - 2}`}</span></span>
               <span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span>
             </span>
           ) : <span className="mt-1 block text-[14px]">{doneSets(last.sets)}</span>}

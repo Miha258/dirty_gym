@@ -28,7 +28,8 @@ export async function refreshPush() {
   if (supported() && wanted() && Notification.permission === 'granted') await subscribe().catch(() => {})
 }
 
-export function PushCard({ quiet }: { /** Не показувати, коли вже ввімкнено */ quiet?: boolean }) {
+/** quiet — не показувати, коли вже ввімкнено; why — навіщо вони на цьому екрані: тоді пояснюємо й те, чому ввімкнути не можна */
+export function PushCard({ quiet, why }: { quiet?: boolean; why?: string }) {
   const toast = useToast()
   const [available, setAvailable] = useState(false)
   const [permission, setPermission] = useState(() => (supported() ? Notification.permission : 'default'))
@@ -57,9 +58,9 @@ export function PushCard({ quiet }: { /** Не показувати, коли в
     setOn(false)
     await Promise.allSettled([api('DELETE', '/push'), navigator.serviceWorker.ready.then(async (r) => (await r.pushManager.getSubscription())?.unsubscribe())])
   }
-  if (on && permission === 'granted') return quiet ? null : <button type="button" className="min-h-11 text-[14px] text-muted underline underline-offset-4" onClick={() => void disable()}>Вимкнути сповіщення</button>
+  if (on && permission === 'granted') return quiet || why ? null : <button type="button" className="min-h-11 text-[14px] text-muted underline underline-offset-4" onClick={() => void disable()}>Вимкнути сповіщення</button>
   return (
-    <section className="card space-y-3"><div><h2 className="h2">Увімкни сповіщення</h2><p className="text-muted">Дізнаєшся, коли {by('братва пішла', 'сестри пішли')} в зал або хтось хоче тебе додати.</p></div>
+    <section className="card space-y-3"><div><h2 className="h2">Увімкни сповіщення</h2><p className="text-muted">{why ?? `Дізнаєшся, коли ${by('братва пішла', 'сестри пішли')} в зал або хтось хоче тебе додати.`}</p></div>
       <button type="button" className="btn w-full" disabled={busy} onClick={() => void enable()}>Увімкнути</button></section>
   )
 }

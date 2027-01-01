@@ -2,6 +2,7 @@ import 'reflect-metadata'
 import { ConsoleLogger, Logger } from '@nestjs/common'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { remindMonth } from './bros/remind.js'
+import { remindTraining } from './plan/remind.js'
 import { Db } from './common/db.js'
 import { serveMetrics } from './common/metrics.js'
 import { cleanup, measure, runOne } from './outbox/runner.js'
@@ -25,7 +26,7 @@ while (!stop.signal.aborted) {
   try {
     busy = await runOne(db)
     if (Date.now() > nextMeasure) { await measure(db); nextMeasure = Date.now() + 10_000 }
-    if (Date.now() > nextRemind) { await remindMonth(db); nextRemind = Date.now() + 60_000 }
+    if (Date.now() > nextRemind) { nextRemind = Date.now() + 60_000; await remindMonth(db); await remindTraining(db) }
     if (Date.now() > nextCleanup) { await cleanup(db); nextCleanup = Date.now() + 3_600_000 }
   } catch (e) {
     // База перемикається або недоступна: чекаємо й пробуємо знову

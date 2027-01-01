@@ -12,6 +12,7 @@ import { DbModule } from './common/db.js'
 import { HealthController } from './common/health.controller.js'
 import { LeaderboardController } from './leaderboard/leaderboard.controller.js'
 import { LeaderboardQueue } from './leaderboard/queue.js'
+import { PlanController } from './plan/plan.controller.js'
 import { PhotoFiles } from './photos/files.js'
 import { PhotoStorage } from './photos/storage.js'
 import { SyncController } from './sync/sync.controller.js'
@@ -27,7 +28,7 @@ class SyncModule {}
 class AccountModule {}
 @Module({ providers: [PhotoStorage, PhotoFiles], exports: [PhotoFiles] })
 class PhotosModule {}
-@Module({ imports: [AuthModule, PhotosModule], controllers: [BrosController, DirtController, PushController] })
+@Module({ imports: [AuthModule, PhotosModule], controllers: [BrosController, DirtController, PushController, PlanController] })
 class BrosModule {}
 
 @Module({ imports: [DbModule, AuthModule, SyncModule, LeaderboardModule, AccountModule, BrosModule], controllers: [HealthController] })

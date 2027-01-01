@@ -5,6 +5,7 @@ import { RateLimit, tooMany } from '../auth/rate-limit.js'
 import { type AuthUser, CurrentUser, SessionGuard, Sessions } from '../auth/session.js'
 import { Db } from '../common/db.js'
 import * as v from '../common/validate.js'
+import { PLAN } from '../plan/plan.controller.js'
 import { columns, TABLE_NAMES } from '../sync/tables.js'
 
 @Controller('api/account')
@@ -26,8 +27,9 @@ export class AccountController {
     const { rows: posts } = await this.db.pool.query('select month::text, weight_from, weight_to, workouts, tonnage, sets, lifts, created_at from month_posts where user_id = $1 order by month', [user.id])
     const { rows: dirt } = await this.db.pool.query(`select name, author_score, author_comment, created_at, '/api/dirt/' || id || '/photo' as photo, case when video_key is not null then '/api/dirt/' || id || '/video' end as video from dirt_posts where user_id = $1 order by created_at`, [user.id])
     const { rows: scores } = await this.db.pool.query('select d.name as post, s.score, s.comment from dirt_scores s join dirt_posts d on d.id = s.post_id where s.user_id = $1', [user.id])
+    const { rows: plan } = await this.db.pool.query(PLAN, [user.id])
     res.set('Content-Disposition', 'attachment; filename="trenuvannia.json"')
-    return { app: 'gym-tracker', version: 1, exported_at: new Date().toISOString(), account: { ...rows[0], leaderboard: board[0] ?? null, friends, month_posts: posts, dirt_posts: dirt, dirt_scores: scores }, data }
+    return { app: 'gym-tracker', version: 1, exported_at: new Date().toISOString(), account: { ...rows[0], leaderboard: board[0] ?? null, plan: plan[0] ?? null, friends, month_posts: posts, dirt_posts: dirt, dirt_scores: scores }, data }
   }
 
   /** Видаляє все каскадом. З резервних копій дані зникають, коли мине строк їх зберігання. */

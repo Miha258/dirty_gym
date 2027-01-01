@@ -1,6 +1,6 @@
 import type { Tx } from '../common/db.js'
 
-export interface PushMessage { kind: 'request' | 'accepted' | 'gym' | 'month' | 'share'; title: string; body: string; url: string; tag: string; from: string }
+export interface PushMessage { kind: 'request' | 'accepted' | 'gym' | 'month' | 'share' | 'plan'; title: string; body: string; url: string; tag: string; from: string }
 
 export interface Jobs {
   'mail.verify': { pendingId: string }
