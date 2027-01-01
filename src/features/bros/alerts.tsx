@@ -3,9 +3,10 @@ import { Fragment, useState } from 'react'
 import { time } from '../../ui/format.ts'
 import { Sheet, useToast } from '../../ui/kit.tsx'
 import { by } from '../../ui/look.ts'
-import { answer, rename, setGym, useBros } from './bros.ts'
+import { answer, saveProfile, setGym, useBros } from './bros.ts'
 import { confetti } from '../../ui/confetti.ts'
 import { PlaceToggle, placeWanted, sendPlace } from './place.tsx'
+import { Avatar } from './profile.tsx'
 import { PushCard } from './push.tsx'
 import { closeWorkout } from '../../db/repo.ts'
 
@@ -26,6 +27,7 @@ export function RequestAlert() {
   }
   return (
     <Sheet key={bro.id} title={`${bro.name} ${by('хоче в братву', 'хоче в сестринство')}`} onClose={hide}>
+      {(bro.avatar || bro.bio) && <div className="mb-4 flex items-center gap-4"><Avatar name={bro.name} id={bro.id} avatar={bro.avatar} className="size-16 text-[24px]" />{bro.bio && <p className="min-w-0 flex-1 break-words">{bro.bio}</p>}</div>}
       <p className="text-muted">{SHARED}</p>
       <div className="mt-4 flex gap-2">
         <button type="button" className="btn flex-1" disabled={busy} onClick={() => void reply(false)}>Відхилити</button>
@@ -36,13 +38,13 @@ export function RequestAlert() {
 }
 export const SHARED = `${by('Братва бачить, коли ти в залі, скільки ти тренуєшся, твої найкращі силові та пости в «Грязнульках»', 'Сестри бачать, коли ти в залі, скільки ти тренуєшся й твої найкращі силові')}. Вагу тіла — лише якщо додаси її до підсумку місяця, місце на карті — лише якщо ввімкнеш його.`
 
-export function NameSheet({ value = '', onClose }: { value?: string; onClose: () => void }) {
-  const [name, setName] = useState(value)
+function NameSheet({ onClose }: { onClose: () => void }) {
+  const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   return (
     <Sheet title="Як тебе називати?" onClose={onClose}>
-      <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); const err = await rename(name); setBusy(false); if (err) setError(err); else onClose() }}>
+      <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); const err = await saveProfile({ name }); setBusy(false); if (err) setError(err); else onClose() }}>
         <p className="text-muted">Це ім’я {by('побачить братва', 'побачать сестри')}. Email не бачить ніхто.</p>
         <input data-autofocus className="field" placeholder="Ім’я або кличка" aria-label="Ім’я" autoComplete="nickname" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
         {error && <p role="alert" className="text-bad">{error}</p>}

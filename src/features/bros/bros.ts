@@ -5,14 +5,16 @@ import type { Post } from '../dirt/dirt.ts'
 import { attempt, syncNow } from '../../sync/service.ts'
 
 export interface Place { lat: number; lon: number }
-export interface Bro { id: string; name: string; gym_since: string | null; /** Є, лише якщо людина зараз у залі й сама це дозволила */ place?: Place | null }
-export interface Bros { me: { name: string | null; code: string; gym_since: string | null; posted_at: string | null }; bros: Bro[]; incoming: Bro[]; outgoing: Bro[] }
+/** avatar — версія фото для адреси; фото й опис є лише в друзів і в тих, хто надіслав заявку */
+export interface Profile { avatar: string | null; bio: string | null }
+export interface Bro extends Profile { id: string; name: string; gym_since: string | null; /** Є, лише якщо людина зараз у залі й сама це дозволила */ place?: Place | null }
+export interface Bros { me: Profile & { id: string; name: string | null; code: string; gym_since: string | null; posted_at: string | null }; bros: Bro[]; incoming: Bro[]; outgoing: Bro[] }
 /** weight × reps — найкращий підхід; у дописах старих версій їх немає */
 export interface Lift { name: string; from: number; to: number; weight?: number | null; reps?: number | null }
 export interface MonthPost { month: string; weight_from: number | null; weight_to: number | null; workouts: number | null; tonnage: number | null; sets: number | null; lifts: Lift[]; created_at: string }
 export interface Person extends Bro { me: boolean; month: { workouts: number; tonnage: number; last_at: string | null }; lifts: { name: string; e1rm: number }[]; post: MonthPost | null }
 export interface Row { id: string; name: string; me: boolean; workouts: number; tonnage: number }
-interface FeedBase { key: string; at: string; user_id: string; name: string; me: boolean }
+interface FeedBase { key: string; at: string; user_id: string; name: string; avatar: string | null; me: boolean }
 export type FeedItem = FeedBase & (
   | { kind: 'photo'; data: Omit<Post, 'author' | 'mine'> }
   | { kind: 'month'; data: Omit<MonthPost, 'created_at'> })
@@ -54,7 +56,9 @@ export function watchBros(open: (url: string) => void) {
 }
 
 export const act = (fn: () => Promise<unknown>) => attempt(async () => { await fn(); await loadBros() })
-export const rename = (name: string) => act(() => api('PUT', '/bros/me', { name }))
+export const avatarUrl = (id: string, version: string) => `/api/bros/people/${id}/avatar?v=${version}`
+/** Чого немає, те не змінюється; avatar: null прибирає фото */
+export const saveProfile = (p: { name: string; bio?: string; avatar?: string | null }) => act(() => api('PUT', '/bros/me', p))
 export const requestBro = (by: { code: string } | { nearby: string }) => act(() => api('POST', '/bros/requests', by))
 export const answer = (id: string, yes: boolean) => act(() => api('POST', `/bros/requests/${id}/${yes ? 'accept' : 'decline'}`, {}))
 export const removeBro = (id: string) => act(() => api('DELETE', `/bros/${id}`))

@@ -28,6 +28,11 @@ export function comment(x: unknown): string | null {
   const s = typeof x === 'string' ? line(x) : v.bad('Некоректний коментар')
   return s.length <= 200 ? s || null : v.bad('Коментар: до 200 символів')
 }
+/** Порожній опис — це його відсутність */
+export function bio(x: unknown): string | null {
+  const s = x === null ? '' : typeof x === 'string' ? line(x) : v.bad('Некоректний опис')
+  return s.length <= 160 ? s || null : v.bad('Опис: до 160 символів')
+}
 export function jpeg(x: unknown): Buffer {
   const m = typeof x === 'string' ? /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(x) : null
   const b = m ? Buffer.from(m[1], 'base64') : Buffer.alloc(0)

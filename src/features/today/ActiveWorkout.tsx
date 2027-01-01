@@ -172,7 +172,7 @@ export function ActiveWorkout({ workout }: { workout: WorkoutRow }) {
           </div>
           {settings.get(ex.id)?.note && <p className="rounded-xl bg-surface px-4 py-3">{settings.get(ex.id)!.note}</p>}
           <Advice rec={rec} exercise={ex} last={past.at(-1)} />
-          {ex.loadType !== 'external' && !hasBodyWeight && <p className="text-[14px] text-muted">Запиши вагу тіла на вкладці «Тіло», щоб рахувати тоннаж і вагу на один раз для цієї вправи.</p>}
+          {ex.loadType !== 'external' && !hasBodyWeight && <p className="text-[14px] text-muted">Запиши вагу тіла на вкладці «Тіло», щоб рахувати тоннаж і макс. вагу для цієї вправи.</p>}
           <SetList sets={today} exercise={ex} onEdit={(set) => setOpen({ name: 'edit', set })} />
         </section>
       ) : (

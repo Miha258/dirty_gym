@@ -109,6 +109,43 @@ test('посилання → заявка → вікно в іншого → д�
   await expect(b.getByRole('button', { name: 'Почати тренування' })).toBeVisible()
 })
 
+test('профіль: фото й опис видно другові, фото можна прибрати', async ({ browser }, info) => {
+  const shot = async (p: Page, name: string) => { await fits(p); await p.waitForTimeout(600); await p.screenshot({ path: `test-results/shots/${info.project.name}-profile-${name}.png` }) }
+  const [{ page: a, user: ua }, { page: b, user: ub }] = await Promise.all([phone(browser, 'Міша'), phone(browser, 'Петро')])
+  await bro(ua, ub)
+  await a.goto('/app/more')
+  await a.getByRole('button', { name: /Додай фото й кілька слів/ }).click()
+  const sheet = a.getByRole('dialog', { name: 'Мій профіль' })
+  // Зліва червоне, справа синє: вирізаємо середину вертикального фото
+  const png = await a.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1600; const x = c.getContext('2d')!; x.fillStyle = '#d33'; x.fillRect(0, 0, 450, 1600); x.fillStyle = '#36c'; x.fillRect(450, 0, 450, 1600); return c.toDataURL('image/png').split(',')[1] })
+  await sheet.getByLabel('Фото профілю').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await expect(sheet.locator('img')).toHaveJSProperty('naturalWidth', 512)
+  await expect(sheet.locator('img')).toHaveJSProperty('naturalHeight', 512)
+  await sheet.getByLabel('Про себе').fill('Два роки в залі. Ціль: жим 100 кг')
+  await shot(a, 'edit')
+  await sheet.getByRole('button', { name: 'Зберегти' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(a.getByRole('button', { name: /Міша.*Ціль: жим 100 кг/ }).locator('img')).toHaveJSProperty('naturalWidth', 512)
+  await shot(a, 'more')
+
+  await b.goto('/app/bros')
+  await expect(b.getByRole('region', { name: 'Моя братва' }).locator('img')).toHaveJSProperty('naturalWidth', 512)
+  await b.getByRole('button', { name: /^Міша/ }).click()
+  const card = b.getByRole('dialog', { name: 'Міша' })
+  await expect(card).toContainText('Ціль: жим 100 кг')
+  await expect(card.locator('img')).toHaveJSProperty('complete', true)
+  await shot(b, 'friend')
+
+  await a.getByRole('link', { name: 'Братва' }).click()
+  await a.getByRole('button', { name: 'Мій профіль' }).click()
+  await sheet.getByRole('button', { name: 'Прибрати фото' }).click()
+  await expect(sheet.locator('img')).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Зберегти' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(a.getByRole('button', { name: 'Мій профіль' }).locator('img')).toHaveCount(0)
+  await shot(a, 'bros')
+})
+
 test('братва поруч: двоє з відкритим екраном бачать одне одного', async ({ browser }, info) => {
   // Android і iPhone тестуються паралельно, тому в різних містах
   const lat = (info.project.name === 'android' ? 48 : 46) + Math.random()
@@ -138,7 +175,7 @@ test('мій місяць: картинка, показники на вибір,
   await page.getByRole('button', { name: 'Мій місяць' }).click()
   const sheet = page.getByRole('dialog', { name: 'Мій місяць' })
   const card = sheet.getByRole('img')
-  await expect(card).toHaveAccessibleName('Оля: підсумок за 30 днів. 1 тренування. 65 кг піднято. 1 підхід. Жим лежачи 65 кг × 1, на один раз 65 кг +5 кг')
+  await expect(card).toHaveAccessibleName('Оля: підсумок за 30 днів. 1 тренування. 65 кг піднято. 1 підхід. Жим лежачи 65 кг × 1, макс. вага 65 кг +5 кг')
   const height = () => card.evaluate((c: HTMLCanvasElement) => c.height)
   const full = await height()
   await page.screenshot({ path: `test-results/shots/${info.project.name}-bros-month.png` })
@@ -152,7 +189,7 @@ test('мій місяць: картинка, показники на вибір,
   for (const name of ['Тренування', 'Тоннаж', 'Підходи', 'Жим лежачи']) await chip(name).click()
   await expect(sheet.getByRole('button', { name: 'Показати братві' })).toBeDisabled()
   await chip('Жим лежачи').click()
-  await expect(card).toHaveAccessibleName('Оля: підсумок за 30 днів. Жим лежачи 65 кг × 1, на один раз 65 кг +5 кг')
+  await expect(card).toHaveAccessibleName('Оля: підсумок за 30 днів. Жим лежачи 65 кг × 1, макс. вага 65 кг +5 кг')
   await page.screenshot({ path: `test-results/shots/${info.project.name}-bros-month-one.png` })
   // Файл: справжній PNG потрібного розміру
   await page.evaluate(() => { navigator.canShare = () => true; navigator.share = async (d) => { const b = await createImageBitmap(d!.files![0]); (window as any).shared = [d!.files![0].type, b.width, b.height] } })
@@ -183,7 +220,7 @@ test('стрічка в «Грязнульках» і пропозиція по�
   await a.clock.setFixedTime(now)
   await a.goto('/app')
   const alert = a.getByRole('dialog', { name: 'Покажи братві свій місяць' })
-  await expect(alert.getByRole('img')).toHaveAccessibleName(/2 тренування.*Жим лежачи 105 кг × 5, на один раз 122,5 кг \+5,8 кг/, { timeout: 20_000 })
+  await expect(alert.getByRole('img')).toHaveAccessibleName(/2 тренування.*Жим лежачи 105 кг × 5, макс. вага 122,5 кг \+5,8 кг/, { timeout: 20_000 })
   await shot(a, 'alert')
   await alert.getByRole('button', { name: 'Не зараз' }).click()
   await a.reload()
@@ -258,7 +295,7 @@ test('стрічка в «Грязнульках» і пропозиція по�
   await expect(b.getByRole('dialog')).toHaveCount(1)
   await b.getByRole('button', { name: 'Закрити' }).click()
   await cards.nth(2).getByRole('button', { name: /Міша/ }).click()
-  await expect(b.getByRole('dialog', { name: 'Міша' })).toContainText('Силові')
+  await expect(b.getByRole('dialog', { name: 'Міша' })).toContainText('Макс. вага за 90 днів')
 })
 
 test('відео в грязнульках: завантажити, подивитися, оцінити', async ({ browser }, info) => {
@@ -335,7 +372,7 @@ test('вхід через Google з іншого сайту: cookie приход
     await page.getByRole('link', { name: 'Увійти через Google' }).click()
     await expect(page.getByRole('dialog', { name: 'Додати Друг в братву?' })).toBeVisible()
     await page.getByRole('button', { name: 'Закрити' }).click()
-    await expect(page.getByRole('button', { name: 'Змінити ім’я' })).toHaveText('Гуглик')
+    await expect(page.getByRole('button', { name: 'Мій профіль' })).toContainText('Гуглик')
     page.on('dialog', (d) => void d.accept())
     await page.getByRole('link', { name: 'Ще' }).click()
     await page.getByText('Керувати акаунтом').click()

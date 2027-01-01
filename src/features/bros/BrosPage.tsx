@@ -5,11 +5,12 @@ import { api, ApiError } from '../../sync/api.ts'
 import { kg, num, plural, time } from '../../ui/format.ts'
 import { Empty, Icon, Page, Segmented, Sheet, useToast } from '../../ui/kit.tsx'
 import { by } from '../../ui/look.ts'
-import { NameSheet, SHARED } from './alerts.tsx'
+import { SHARED } from './alerts.tsx'
 import { answer, broLink, clearPendingBro, invite, type Near, pendingBro, requestBro, type Row, takeBroFromLink, useBros } from './bros.ts'
 import { MonthSheet } from './MonthSheet.tsx'
-import { Avatar, PersonSheet } from './PersonSheet.tsx'
+import { PersonSheet } from './PersonSheet.tsx'
 import { GEO, PlaceToggle } from './place.tsx'
+import { Avatar, ProfileSheet } from './profile.tsx'
 import { PushCard } from './push.tsx'
 
 const FRIEND = by('другу', 'подрузі')
@@ -21,7 +22,7 @@ export function BrosPage() {
   const person = params.get('person')
   const show = (id: string | null) => setParams(id ? { person: id } : {}, { replace: true })
   const [tab, setTab] = useState<'people' | 'dashboard'>('people')
-  const [sheet, setSheet] = useState<'nearby' | 'name' | 'month' | null>(null)
+  const [sheet, setSheet] = useState<'nearby' | 'profile' | 'month' | null>(null)
   const [adding, setAdding] = useState(pendingBro)
   useEffect(() => {
     const onHash = () => { takeBroFromLink(); if (pendingBro()) setAdding(pendingBro()) }
@@ -35,7 +36,7 @@ export function BrosPage() {
     try { await navigator.clipboard.writeText(url); toast({ text: 'Посилання скопійовано. Надішли його ' + FRIEND }) } catch { prompt('Твоє посилання', url) }
   }
   return (
-    <Page title={by('Братва', 'Сестринство')} action={data && <button type="button" className="min-h-12 max-w-44 truncate px-2 text-muted underline underline-offset-4" aria-label="Змінити ім’я" onClick={() => setSheet('name')}>{data.me.name ?? 'Впиши ім’я'}</button>}>
+    <Page title={by('Братва', 'Сестринство')} action={data && <button type="button" className="flex min-h-12 max-w-44 items-center gap-2 text-muted" aria-label="Мій профіль" onClick={() => setSheet('profile')}><span className="truncate">{data.me.name ?? 'Впиши ім’я'}</span><Avatar name={data.me.name ?? '?'} id={data.me.id} avatar={data.me.avatar} /></button>}>
       {offline && <p role="status" className="text-warn">Немає зв’язку. {by('Братва', 'Сестринство')} працює лише з інтернетом.</p>}
       {!data ? !offline && <p className="py-6 text-center text-muted">Завантажую…</p> : (
         <>
@@ -49,12 +50,12 @@ export function BrosPage() {
           {tab === 'dashboard' ? <Dashboard onOpen={show} /> : (
             <>
               {data.incoming.length > 0 && <section className="card !pb-1" aria-label="Заявки"><h2 className="h2">{by('Хочуть у братву', 'Хочуть у сестринство')}</h2><ul>{data.incoming.map((b) => (
-                <li key={b.id} className="flex min-h-14 items-center gap-2 border-b border-line py-1 last:border-0"><span className="min-w-0 flex-1 truncate font-medium">{b.name}</span>
+                <li key={b.id} className="flex min-h-14 items-center gap-2 border-b border-line py-1 last:border-0"><Avatar name={b.name} id={b.id} avatar={b.avatar} /><span className="min-w-0 flex-1 truncate font-medium">{b.name}</span>
                   <button type="button" className="grid size-11 place-items-center text-muted" aria-label={`Відхилити: ${b.name}`} onClick={() => void run(() => answer(b.id, false))}><Icon name="close" size={20} /></button>
                   <button type="button" className="btn btn-main !px-3" onClick={() => void run(() => answer(b.id, true), `${b.name} тепер у ${by('твоїй братві', 'твоєму сестринстві')}`)}>Прийняти</button></li>))}</ul></section>}
               {data.bros.length ? <section className="card !py-1" aria-label={by('Моя братва', 'Моє сестринство')}><ul>{data.bros.map((b) => (
                 <li key={b.id} className="border-b border-line last:border-0"><button type="button" className="flex min-h-14 w-full items-center gap-3 text-left" onClick={() => show(b.id)}>
-                  <Avatar name={b.name} on={!!b.gym_since} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.name}</span>{b.gym_since && <span className="text-[14px] text-good">у залі з {time(b.gym_since)}{b.place && ', є на карті'}</span>}</span><span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span></button></li>))}</ul></section>
+                  <Avatar name={b.name} id={b.id} avatar={b.avatar} on={!!b.gym_since} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.name}</span>{b.gym_since && <span className="text-[14px] text-good">у залі з {time(b.gym_since)}{b.place && ', є на карті'}</span>}</span><span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span></button></li>))}</ul></section>
                 : <Empty title={by('Братви ще немає', 'Сестер ще немає')}>Натисни «{by('Додати братву', 'Додати сестер')}» й надішли {FRIEND} посилання. {by('Він', 'Вона')} відкриє його, і ти отримаєш заявку.</Empty>}
               {data.outgoing.length > 0 && <section className="card !pb-1" aria-label="Надіслані заявки"><h2 className="text-[14px] text-muted">Ще не прийняли твою заявку</h2><ul>{data.outgoing.map((b) => (
                 <li key={b.id} className="flex min-h-12 items-center gap-2 border-b border-line last:border-0"><span className="min-w-0 flex-1 truncate">{b.name}</span></li>))}</ul></section>}
@@ -63,7 +64,7 @@ export function BrosPage() {
             </>
           )}
           {sheet === 'nearby' && <NearbySheet onClose={() => setSheet(null)} />}
-          {sheet === 'name' && <NameSheet value={data.me.name ?? ''} onClose={() => setSheet(null)} />}
+          {sheet === 'profile' && <ProfileSheet onClose={() => setSheet(null)} />}
           {sheet === 'month' && <MonthSheet onClose={() => setSheet(null)} />}
           {person && <PersonSheet id={person} onClose={() => show(null)} />}
           {adding && <AddSheet code={adding} onClose={() => { clearPendingBro(); setAdding(null) }} />}

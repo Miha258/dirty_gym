@@ -3,13 +3,24 @@ const MAX_SIDE = 1080
 const MAX_CHARS = 530_000
 
 /** Знімок із камери важить 3–8 МБ; зменшений JPEG — близько 150 КБ і вже без геоміток */
-export async function shrinkPhoto(file: File): Promise<string> {
+export const shrinkPhoto = (file: File) => open(file, (img) => frame(img, img.naturalWidth, img.naturalHeight))
+
+/** Квадрат 512 × 512. У вертикальному фото обличчя зазвичай вище середини, тому й вирізаємо трохи вище. */
+export const shrinkAvatar = (file: File) => open(file, (img) => {
+  const side = Math.min(img.naturalWidth, img.naturalHeight)
+  const square = document.createElement('canvas')
+  square.width = square.height = Math.min(512, side)
+  square.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 3, side, side, 0, 0, square.width, square.width)
+  return frame(square, square.width, square.width)
+})
+
+async function open(file: File, draw: (img: HTMLImageElement) => string): Promise<string> {
   const url = URL.createObjectURL(file)
   try {
     const img = new Image()
     img.src = url
     await img.decode()
-    return frame(img, img.naturalWidth, img.naturalHeight)
+    return draw(img)
   } finally {
     URL.revokeObjectURL(url)
   }

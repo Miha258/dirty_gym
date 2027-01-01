@@ -12,6 +12,8 @@ import { Empty, Icon, Page, Segmented, Sheet, useToast } from '../../ui/kit.tsx'
 import { applyTheme, by, type Theme } from '../../ui/look.ts'
 import { SexSwitch } from '../../ui/sex.tsx'
 import { setIntro } from '../../ui/tour.tsx'
+import { useBros } from '../bros/bros.ts'
+import { Avatar, ProfileSheet } from '../bros/profile.tsx'
 import { ExerciseForm, ExercisePicker, useExercises } from '../shared.tsx'
 
 declare const __BUILD__: string
@@ -24,6 +26,7 @@ export function MorePage() {
   const nav = 'card flex min-h-14 items-center justify-between font-medium active:brightness-95'
   return (
     <Page title="Ще">
+      <Profile />
       <InstallRow className={nav} />
       <Link to="/more/templates" className={nav}>Шаблони тренувань</Link>
       <Link to="/more/exercises" className={nav}>Мої вправи</Link>
@@ -38,6 +41,23 @@ export function MorePage() {
       <button type="button" className={`${nav} w-full`} onClick={() => { setIntro('show'); void navigate('/') }}>Показати підказки ще раз</button>
       <p className="text-center text-[14px] text-muted">Версія {VERSION}</p>
     </Page>
+  )
+}
+
+/** Без зв'язку профіль не завантажити, тож і картки немає */
+function Profile() {
+  const me = useBros().data?.me
+  const [open, setOpen] = useState(false)
+  if (!me) return null
+  return (
+    <>
+      <button type="button" className="card flex w-full items-center gap-4 text-left active:brightness-95" onClick={() => setOpen(true)}>
+        <Avatar name={me.name ?? '?'} id={me.id} avatar={me.avatar} className="size-16 text-[24px]" />
+        <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{me.name ?? 'Впиши ім’я'}</span><span className="line-clamp-2 text-[14px] break-words text-muted">{me.bio ?? 'Додай фото й кілька слів про себе'}</span></span>
+        <span className="-rotate-90 text-muted"><Icon name="chevron" size={20} /></span>
+      </button>
+      {open && <ProfileSheet onClose={() => setOpen(false)} />}
+    </>
   )
 }
 

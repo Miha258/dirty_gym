@@ -27,7 +27,7 @@ const tiles = (c: Card): [string, string][] => [
 interface Line { title: string; note: string; gain: string; value: string }
 const grown = (from: number, to: number) => (to - from >= 0.05 ? `+${num(to - from, 1)}\u00a0кг` : '')
 const lines = (c: Card): Line[] => c.lifts.map((l) => ({
-  title: l.name, note: `на один раз ${num(l.to, 1)}\u00a0кг`, gain: grown(l.from, l.to), value: l.weight && l.reps ? `${kg(l.weight)} × ${l.reps}` : `${num(l.to, 1)}\u00a0кг`,
+  title: l.name, note: `макс. вага ${num(l.to, 1)}\u00a0кг`, gain: grown(l.from, l.to), value: l.weight && l.reps ? `${kg(l.weight)} × ${l.reps}` : `${num(l.to, 1)}\u00a0кг`,
 }))
 const body = (c: Card): Line[] => (c.weight_from === null || c.weight_to === null ? [] : [{ title: 'Вага тіла', note: `було ${num(c.weight_from, 1)}\u00a0кг`, gain: '', value: `${num(c.weight_to, 1)}\u00a0кг` }])
 const period = (c: Card) => `${day(new Date(new Date(c.at).getTime() - 29 * 86_400_000).toISOString())} – ${day(c.at)}`

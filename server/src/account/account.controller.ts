@@ -20,7 +20,7 @@ export class AccountController {
       for (const t of TABLE_NAMES) out[t] = (await tx.query(`select ${columns(t).map(([n]) => n).join(', ')} from ${t} where user_id = $1 order by id`, [user.id])).rows
       return out
     })
-    const { rows } = await this.db.pool.query('select email, name, created_at from users where id = $1', [user.id])
+    const { rows } = await this.db.pool.query(`select email, name, bio, case when avatar_key is not null then '/api/bros/people/' || id || '/avatar' end as avatar, created_at from users where id = $1`, [user.id])
     const { rows: board } = await this.db.pool.query('select nickname, consented_at from leaderboard_profiles where user_id = $1', [user.id])
     const { rows: friends } = await this.db.pool.query('select u.name, b.status, b.requested_by = $1 as requested_by_me, b.updated_at from bros b join users u on u.id = b.bro_id where b.user_id = $1', [user.id])
     const { rows: posts } = await this.db.pool.query('select month::text, weight_from, weight_to, workouts, tonnage, sets, lifts, created_at from month_posts where user_id = $1 order by month', [user.id])

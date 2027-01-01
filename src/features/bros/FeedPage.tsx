@@ -10,7 +10,8 @@ import { Saved, Top } from '../dirt/Rating.tsx'
 import { type FeedItem, useBros } from './bros.ts'
 import { MonthSheet } from './MonthSheet.tsx'
 import { MonthCard } from './card.tsx'
-import { Avatar, PersonSheet } from './PersonSheet.tsx'
+import { PersonSheet } from './PersonSheet.tsx'
+import { Avatar } from './profile.tsx'
 
 const load = (before?: string) => api<{ items: FeedItem[]; next: string | null }>('GET', `/bros/feed?${new URLSearchParams({ photos: '1', ...(before && { before }) })}`)
 
@@ -77,7 +78,7 @@ function Card({ item, onPerson, onOpen }: { item: FeedItem; onPerson: () => void
   return (
     <article className="card" aria-label={`${item.name}: ${item.kind === 'month' ? 'підсумок місяця' : item.data.name}`}>
       <button type="button" className="flex min-h-11 w-full items-center gap-3 text-left" onClick={onPerson}>
-        <Avatar name={item.name} />
+        <Avatar name={item.name} id={item.user_id} avatar={item.avatar} />
         <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{item.name}{item.me && ' (ти)'}</span><span className="block text-[14px] text-muted">{ago(item.at)}</span></span>
       </button>
       {item.kind === 'month' ? <MonthCard card={{ ...item.data, name: item.name, at: item.at }} className="mt-3 w-full" /> : <PhotoPost p={item.data} author={item.name} me={item.me} onOpen={onOpen} />}

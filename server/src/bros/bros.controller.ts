@@ -5,6 +5,7 @@ import { type AuthUser, CurrentUser, SessionGuard } from '../auth/session.js'
 import { Db, type Tx } from '../common/db.js'
 import * as v from '../common/validate.js'
 import { COMMENTS } from './dirt.controller.js'
+import { bio, jpeg, PhotoFiles } from '../photos/files.js'
 import { notify } from '../push/send.js'
 
 const MAX_BROS = 200
@@ -19,21 +20,25 @@ const NEARBY_SECONDS = 30
 const FEED_PAGE = 20
 const NO_BRO = 'Цієї людини немає у твоїй братві'
 const NAME = `coalesce(u.name, 'Без імені')`
+/** Початок ключа: нова аватарка має нову адресу, тому браузер може пам'ятати її довго */
+const AVATAR = 'left(u.avatar_key, 8) as avatar'
+/** Профіль бачать друзі й ті, кому людина сама надіслала заявку; $1 — той, хто дивиться, b — рядок bros */
+const OPEN = `(b.status = 'accepted' or b.status = 'pending' and b.requested_by = b.bro_id)`
 /** Дані про тренування читає функція, що сама перевіряє дружбу; межа навантаження як у рейтингу */
 const SETS = `select *, case when reps = 1 then load when reps <= 15 then load * (1 + reps / 30.0) end as e1rm from bro_sets($1, $2) where load between 0 and 600`
 
 @Controller('api/bros')
 @UseGuards(SessionGuard)
 export class BrosController {
-  constructor(private readonly db: Db, private readonly limits: RateLimit) {}
+  constructor(private readonly db: Db, private readonly limits: RateLimit, private readonly files: PhotoFiles) {}
 
   /** Усе для екрана «Братва», кнопки «Я в залі» й вікна із заявкою. Додаток питає це кожні 15 секунд. */
   @Get()
   async state(@CurrentUser() user: AuthUser) {
     const [me, bros] = await Promise.all([
-      this.db.pool.query(`select u.name, u.invite_code as code, p.since as gym_since, (select max(created_at) from month_posts where user_id = u.id) as posted_at from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [user.id]),
+      this.db.pool.query(`select u.id, u.name, u.bio, ${AVATAR}, u.invite_code as code, p.since as gym_since, (select max(created_at) from month_posts where user_id = u.id) as posted_at from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [user.id]),
       this.db.pool.query<{ status: string; mine: boolean }>(
-        `select u.id, ${NAME} as name, b.status, b.requested_by = $1 as mine, case when b.status = 'accepted' then p.since end as gym_since,
+        `select u.id, ${NAME} as name, case when ${OPEN} then left(u.avatar_key, 8) end as avatar, case when ${OPEN} then u.bio end as bio, b.status, b.requested_by = $1 as mine, case when b.status = 'accepted' then p.since end as gym_since,
            case when b.status = 'accepted' and p.user_id is not null and g.user_id is not null then json_build_object('lat', g.lat, 'lon', g.lon) end as place
          from bros b join users u on u.id = b.bro_id left join gym_presence p on p.user_id = u.id and p.until > now()
            left join gym_places g on g.user_id = u.id and g.expires_at > now()
@@ -46,8 +51,22 @@ export class BrosController {
 
   @Put('me')
   @HttpCode(204)
-  async rename(@CurrentUser() user: AuthUser, @Body() body: unknown) {
-    await this.db.pool.query('update users set name = $2 where id = $1', [user.id, v.personName(v.object(body).name)])
+  async profile(@CurrentUser() user: AuthUser, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const b = v.object(body)
+    // Чого в запиті немає, те не змінюється; null прибирає
+    const [name, about, photo] = [v.personName(b.name), b.bio === undefined ? undefined : bio(b.bio), b.avatar === undefined || b.avatar === null ? b.avatar : jpeg(b.avatar)]
+    if (photo) await this.limit(res, `avatar:${user.id}`, 30, 3600)
+    const key = photo ? await this.files.upload(photo) : null
+    await this.db.pool.query('update users set name = $2, bio = case when $3 then $4 else bio end, avatar_key = case when $5 then $6 else avatar_key end where id = $1', [user.id, name, about !== undefined, about ?? null, photo !== undefined, key])
+  }
+
+  /** Чужа й відсутня аватарка виглядають однаково */
+  @Get('people/:id/avatar')
+  async avatar(@CurrentUser() user: AuthUser, @Param('id') id: string, @Res() res: Response) {
+    const { rows } = v.isUuid(id) ? await this.db.pool.query<{ avatar_key: string }>(
+      `select avatar_key from users where id = $2 and avatar_key is not null and ($1 = $2 or exists (select 1 from bros b where b.user_id = $1 and b.bro_id = $2 and ${OPEN}))`, [user.id, id]) : { rows: [] }
+    if (!rows[0]) throw new NotFoundException('Фото немає')
+    await this.files.send(res, rows[0].avatar_key)
   }
 
   // ── Заявки ──────────────────────────────────────────────────────────────
@@ -197,7 +216,7 @@ export class BrosController {
   async person(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     if (!v.isUuid(id) || (id !== user.id && !(await this.isBro(user.id, id)))) throw new NotFoundException(NO_BRO)
     const [who, month, lifts, post] = await Promise.all([
-      this.db.pool.query(`select u.id, ${NAME} as name, p.since as gym_since from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [id]),
+      this.db.pool.query(`select u.id, ${NAME} as name, u.bio, ${AVATAR}, p.since as gym_since from users u left join gym_presence p on p.user_id = u.id and p.until > now() where u.id = $1`, [id]),
       this.db.pool.query(`select count(distinct workout_id)::int as workouts, round(coalesce(sum(load * reps) filter (where external), 0))::float8 as tonnage, max(at) as last_at from (${SETS}) s where user_id = $3`, [user.id, 30, id]),
       this.db.pool.query(`select exercise as name, round(max(e1rm)::numeric, 1)::float8 as e1rm from (${SETS}) s where user_id = $3 and external and e1rm > 0 group by exercise order by max(e1rm) desc limit 6`, [user.id, 90, id]),
       this.db.pool.query('select month::text, weight_from, weight_to, workouts, tonnage, sets, lifts, created_at from month_posts where user_id = $1 order by month desc limit 1', [id]),
@@ -223,7 +242,7 @@ export class BrosController {
            select 'month', 'm:' || m.user_id || ':' || m.month, m.user_id, date_trunc('milliseconds', m.created_at), null, m.month from people join month_posts m using (user_id)
          ) e where $2::timestamptz is null or (e.at, e.key) < ($2, $3::text) order by e.at desc, e.key desc limit $4
        )
-       select f.kind, f.key, f.at, u.id as user_id, ${NAME} as name, u.id = $1 as me, case f.kind
+       select f.kind, f.key, f.at, u.id as user_id, ${NAME} as name, ${AVATAR}, u.id = $1 as me, case f.kind
          when 'photo' then (select jsonb_build_object('id', d.id, 'name', d.name, 'author_score', d.author_score, 'author_comment', d.author_comment, 'video', d.video_key is not null, 'comments', ${COMMENTS}, 'votes', count(s.score), 'average', coalesce(avg(s.score), 0)::float8, 'my_score', max(s.score) filter (where s.user_id = $1)) from dirt_posts d left join dirt_scores s on s.post_id = d.id where d.id = f.post group by d.id)
          else (select jsonb_build_object('month', m.month, 'weight_from', m.weight_from, 'weight_to', m.weight_to, 'workouts', m.workouts, 'tonnage', m.tonnage, 'sets', m.sets, 'lifts', m.lifts) from month_posts m where m.user_id = f.user_id and m.month = f.month)
        end as data

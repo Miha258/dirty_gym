@@ -216,6 +216,48 @@ describe.skipIf(!API)('братва', () => {
   const D = '/api/dirt'
   const post = async (c: Client, name: string, author_score?: number): Promise<string> => (await c.call('POST', D, { id: randomUUID(), name, photo: JPEG, author_score })).id
 
+  it('профіль: фото й опис бачать друзі й ті, кому людина надіслала заявку', async () => {
+    const [a, b, x] = await Promise.all(['Міша', 'Петро', 'Чужий'].map(person))
+    await a.call('PUT', `${B}/me`, { name: 'Міша', bio: '  Жим \n 100 \u0000 ', avatar: JPEG })
+    const { me } = await a.call('GET', B)
+    expect(me).toMatchObject({ id: a.id, bio: 'Жим 100', avatar: expect.stringMatching(/^[\da-f]{8}$/) })
+    const photo = (u: Client) => status(u, 'GET', `${B}/people/${a.id}/avatar`)
+    expect([await photo(a), await photo(b), await photo(x)]).toEqual([200, 404, 404])
+    expect(await status(x, 'GET', `${B}/people/${x.id}/avatar`), 'без фото').toBe(404)
+    // Хто лише надіслав заявку мені, мого профілю ще не бачить; а я його бачу
+    await a.call('POST', `${B}/requests`, { code: (await b.call('GET', B)).me.code })
+    expect((await b.call('GET', B)).incoming).toMatchObject([{ name: 'Міша', bio: 'Жим 100', avatar: me.avatar }])
+    expect((await a.call('GET', B)).outgoing).toMatchObject([{ name: 'Петро', bio: null, avatar: null }])
+    await b.call('PUT', `${B}/me`, { name: 'Петро', avatar: JPEG })
+    expect(await photo(b)).toBe(200)
+    expect(await status(a, 'GET', `${B}/people/${b.id}/avatar`), 'заявку ще не прийнято').toBe(404)
+    await b.call('POST', `${B}/requests/${a.id}/accept`, {})
+    expect(await status(a, 'GET', `${B}/people/${b.id}/avatar`)).toBe(200)
+    expect((await b.call('GET', B)).bros).toMatchObject([{ bio: 'Жим 100', avatar: me.avatar }])
+    expect(await b.call('GET', `${B}/people/${a.id}`)).toMatchObject({ bio: 'Жим 100', avatar: me.avatar })
+    expect((await a.call('GET', '/api/account/export')).account).toMatchObject({ bio: 'Жим 100', avatar: `/api/bros/people/${a.id}/avatar` })
+    // Старий додаток надсилає лише ім'я: решта лишається
+    await a.call('PUT', `${B}/me`, { name: 'Михайло' })
+    expect((await a.call('GET', B)).me).toMatchObject({ name: 'Михайло', bio: 'Жим 100', avatar: me.avatar })
+    for (const bad of [{ bio: 'а'.repeat(161) }, { bio: 5 }, { avatar: 'data:image/png;base64,AAAA' }, { avatar: 1 }]) expect(await status(a, 'PUT', `${B}/me`, { name: 'Міша', ...bad }), JSON.stringify(bad).slice(0, 40)).toBe(400)
+    // Замінений файл одразу стає в чергу на видалення, новий лишається
+    const key = async () => (await owner.query('select avatar_key from users where id = $1', [a.id])).rows[0].avatar_key as string | null
+    const due = async (k: string) => (await owner.query('select 1 from outbox where dedupe_key = $1 and run_at > now()', [`photo:${k}`])).rowCount
+    const old = (await key())!
+    await a.call('PUT', `${B}/me`, { name: 'Міша', avatar: JPEG })
+    const next = (await key())!
+    expect([next === old, await due(old), await due(next)]).toEqual([false, 0, 1])
+    // Воркер не чіпає файл, на який ще посилається профіль
+    await owner.query('update outbox set run_at = now() where dedupe_key = $1', [`photo:${next}`])
+    await until(async () => (await owner.query('select 1 from outbox where dedupe_key = $1', [`photo:${next}`])).rowCount, (n) => n === 0)
+    expect(await photo(a)).toBe(200)
+    await a.call('PUT', `${B}/me`, { name: 'Міша', bio: '', avatar: null })
+    expect((await a.call('GET', B)).me).toMatchObject({ bio: null, avatar: null })
+    expect(await photo(a)).toBe(404)
+    await a.call('DELETE', `${B}/${b.id}`)
+    expect(await status(a, 'GET', `${B}/people/${b.id}/avatar`), 'більше не друзі').toBe(404)
+  })
+
   it('грязнульки: бачить братва, кожен оцінює раз, автор своє не оцінює', async () => {
     const [a, b, c, x] = await Promise.all(['Міша', 'Петро', 'Оля', 'Чужий'].map(person))
     await befriend(a, b); await befriend(a, c)
