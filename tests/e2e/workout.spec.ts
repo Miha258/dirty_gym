@@ -19,7 +19,7 @@ test('перше тренування: вага вручну, далі один 
   // В історії воно одразу, без жодного «завершити»
   await expect(page.getByRole('button', { name: /Завершити|Скасувати тренування/ })).toHaveCount(0)
   await page.getByRole('link', { name: 'Історія' }).click()
-  await page.getByRole('link', { name: /Жим лежачи.*3 робочі підходи/ }).click()
+  await page.getByRole('link', { name: /3 робочі підходи.*Жим лежачи/ }).click()
   await expect(page.getByText(/ще триває/)).toBeVisible()
   await expect(page.getByText(/2\s?063\sкг/)).toBeVisible()
   await page.getByRole('button', { name: 'Продовжити' }).click()
@@ -33,7 +33,7 @@ test('перше тренування: вага вручну, далі один 
   await expect(page.getByRole('button', { name: 'Почати тренування' })).toBeVisible()
   await page.getByRole('link', { name: 'Історія' }).click()
   await page.getByRole('link', { name: /Жим лежачи/ }).click()
-  await expect(page.getByText(/, 0 хв/)).toBeVisible()
+  await expect(page.getByText(/(^| )0 хв$/)).toBeVisible()
   // Відкрите знову не закривається одразу
   await page.getByRole('button', { name: 'Продовжити' }).click()
   await page.reload()

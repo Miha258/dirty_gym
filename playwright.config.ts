@@ -9,7 +9,7 @@ const local = [{ name: 'account', value: JSON.stringify({ id: 'local', email: 'l
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  testMatch: url ? /(cloud|bros|nomail)\.spec\.ts/ : /(workout|voice|screens|look|dirt|install|landing)\.spec\.ts/,
+  testMatch: url ? /(cloud|bros|nomail)\.spec\.ts/ : /(workout|voice|screens|history|look|dirt|install|landing)\.spec\.ts/,
   fullyParallel: true,
   workers: 4,
   timeout: 20_000,

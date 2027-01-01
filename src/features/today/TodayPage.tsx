@@ -6,7 +6,7 @@ import { day } from '../../ui/format.ts'
 import { Icon, Page } from '../../ui/kit.tsx'
 import { LOGO } from '../../ui/look.ts'
 import { GymStatus, useEnterGym } from '../bros/alerts.tsx'
-import { UNNAMED } from '../../domain/groups.ts'
+import { UNNAMED } from '../../domain/days.ts'
 import { useExercises } from '../shared.tsx'
 import { ActiveWorkout } from './ActiveWorkout.tsx'
 
