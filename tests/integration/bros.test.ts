@@ -201,7 +201,7 @@ describe.skipIf(!API)('братва', () => {
     expect((await a.call('GET', `${B}/people/${b.id}`)).post).toMatchObject({ weight_to: null, workouts: 9, lifts: post.lifts })
     await until(async () => inbox(d), (l) => l.length > 0)
     await sleep(1200)
-    expect(inbox(d), 'виправлення допису не дзвенить удруге').toMatchObject([{ kind: 'month', url: '/app/feed' }])
+    expect(inbox(d), 'виправлення допису не дзвенить удруге').toMatchObject([{ kind: 'month', url: `/app/feed?person=${b.id}` }])
     for (const bad of [{ ...post, weight_from: null }, { ...post, lifts: 'x' }, { ...post, lifts: [{ name: 'x', from: 0, to: 1e9 }] }, { ...post, weight_from: null, weight_to: null, lifts: [], workouts: 0 }]) expect(await status(b, 'PUT', `${B}/month`, bad)).toBe(400)
     // Досить одного показника; решта лишається прихованою
     const only = { weight_from: null, weight_to: null, workouts: null, tonnage: 12_400, sets: null, lifts: [] }

@@ -254,7 +254,7 @@ export class BrosController {
          returning xmax = 0 as fresh`, [user.id, from, to, workouts && Math.round(workouts), JSON.stringify(lifts), tonnage, sets && Math.round(sets)])
       if (!rows[0].fresh) return
       const { rows: bros } = await tx.query<{ bro_id: string }>(`select bro_id from bros where user_id = $1 and status = 'accepted'`, [user.id])
-      await notify(tx, bros.map((x) => x.bro_id), { kind: 'month', title: `${await this.name(tx, user.id)}: прогрес за місяць`, body: 'Глянь, що змінилося', url: '/app/feed', tag: `month:${user.id}`, from: user.id }, 86_400)
+      await notify(tx, bros.map((x) => x.bro_id), { kind: 'month', title: `${await this.name(tx, user.id)}: прогрес за місяць`, body: 'Глянь, що змінилося', url: `/app/feed?person=${user.id}`, tag: `month:${user.id}`, from: user.id }, 86_400)
     })
   }
   @Delete('month/latest')

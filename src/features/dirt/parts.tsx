@@ -2,12 +2,11 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { confetti } from '../../ui/confetti.ts'
 import { num, plural } from '../../ui/format.ts'
 import { Icon, Sheet, useToast } from '../../ui/kit.tsx'
-import { by } from '../../ui/look.ts'
 import { addPost, type Post, photoUrl, ratePost, removePost, videoUrl } from './dirt.ts'
 import { shrinkPhoto } from './photo.ts'
 import { isVideo, prepareVideo, VideoError } from './video.ts'
 
-export const NOTE = `Це ${by('побачить і оцінить братва', 'побачать і оцінять сестри')}. Лише речі, без людей у кадрі.`
+export const NOTE = 'Це побачить і оцінить братва. Лише речі, без людей у кадрі.'
 export const votes = (n: number) => plural(n, 'оцінка', 'оцінки', 'оцінок')
 /** «8,5 · 2 оцінки · автор: 10» */
 export const summary = (p: Pick<Post, 'votes' | 'average' | 'author_score'>) => [
@@ -160,7 +159,7 @@ export function PostSheet({ post, onClose, onChange }: { post: Post; onClose: ()
       <div className="space-y-3">
         {post.video ? <Video src={videoUrl(post.id)} poster={photoUrl(post.id)} name={post.name} className={post.mine ? 'max-h-[38dvh]' : 'max-h-[24dvh]'} /> : <Photo src={photoUrl(post.id)} alt={post.name} small={!post.mine} />}
         <p>{summary(post)}</p>
-        <p className="text-muted">{post.mine ? `Це твоє ${post.video ? 'відео' : 'фото'}, ${by('його оцінює братва', 'його оцінюють сестри')}.` : `Автор: ${post.author}. ${post.my_score === null ? 'Постав свою оцінку:' : 'Твою оцінку можна змінити:'}`}</p>
+        <p className="text-muted">{post.mine ? `Це твоє ${post.video ? 'відео' : 'фото'}, його оцінює братва.` : `Автор: ${post.author}. ${post.my_score === null ? 'Постав свою оцінку:' : 'Твою оцінку можна змінити:'}`}</p>
         {post.mine
           ? <button type="button" className="btn btn-bad w-full" disabled={busy} onClick={() => confirm(`Видалити «${post.name}»?`) && void run(removePost(post.id), 'Видалено')}>Видалити</button>
           : (

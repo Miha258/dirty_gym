@@ -83,7 +83,7 @@ export function MonthSheet({ ask, onClose }: { ask?: string; onClose: () => void
           setBusy(false)
           if (e) return toast({ text: e, tone: 'bad' })
           void syncNow()
-          toast({ text: by('Братва бачить твій місяць', 'Сестри бачать твій місяць'), action: { label: 'Глянути', run: () => void navigate('/feed') } })
+          toast(by({ text: 'Братва бачить твій місяць', action: { label: 'Глянути', run: () => void navigate('/feed') } }, { text: 'Сестри бачать твій місяць' }))
           onClose()
         }}>{by('Показати братві', 'Показати сестрам')}</button>
         <button type="button" className="btn w-full" disabled={empty} onClick={async () => { try { await saveFile(await cardFile(canvas.current!)) } catch { toast({ text: 'Не вдалося зберегти картинку', tone: 'bad' }) } }}>Надіслати картинку</button>

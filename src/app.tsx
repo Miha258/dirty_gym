@@ -30,8 +30,13 @@ const FeedPage = lazy(() => import('./features/bros/FeedPage.tsx').then((m) => (
 const BrosPage = lazy(() => import('./features/bros/BrosPage.tsx').then((m) => ({ default: m.BrosPage })))
 const ExercisesPage = lazy(() => import('./features/settings/MorePage.tsx').then((m) => ({ default: m.ExercisesPage })))
 
-const TABS: [string, string, IconName][] = [['/', 'Сьогодні', 'today'], ['/progress', 'Прогрес', 'progress'], ['/history', 'Історія', 'history'], ['/bros', by('Братва', 'Сестри'), 'people'], ['/feed', 'Грязнульки', 'feed'], ['/more', 'Ще', 'more']]
+/** «Грязнульок» у жіночій версії немає: туди не веде жодна кнопка, а старі адреси й сповіщення відкривають «Сестринство» */
+const DIRT: [string, string, IconName][] = by([['/feed', 'Грязнульки', 'feed']], [])
+const TABS: [string, string, IconName][] = [['/', 'Сьогодні', 'today'], ['/progress', 'Прогрес', 'progress'], ['/history', 'Історія', 'history'], ['/bros', by('Братва', 'Сестри'), 'people'], ...DIRT, ['/more', 'Ще', 'more']]
 const active = (tab: string, path: string) => (tab === '/' ? path === '/' : path.startsWith(tab) || (tab === '/progress' && path === '/body'))
+
+/** Параметри лишаються: «покажи свій місяць» і картка людини відкриються й тут */
+const ToSisters = () => <Navigate to={{ pathname: '/bros', search: useLocation().search }} replace />
 
 function App({ needRefresh, update }: { needRefresh: boolean; update: () => void }) {
   const { pathname } = useLocation()
@@ -63,7 +68,7 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
           <Route path="/more" element={<MorePage />} />
           <Route path="/more/templates" element={<TemplatesPage />} />
           <Route path="/more/exercises" element={<ExercisesPage />} />
-          <Route path="/feed" element={<FeedPage />} />
+          <Route path="/feed" element={DIRT.length ? <FeedPage /> : <ToSisters />} />
           {/* Колись рейтинг був окремим екраном */}
           <Route path="/dumbbells" element={<Navigate to="/feed" replace />} />
           <Route path="/bros" element={<BrosPage />} />
@@ -77,7 +82,7 @@ function App({ needRefresh, update }: { needRefresh: boolean; update: () => void
       {!quiet && <><AskName /><RequestAlert /><MonthAlert /></>}
       <nav aria-label="Розділи" className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page">
         <div className="relative mx-auto flex h-[60px] max-w-lg">
-          <span aria-hidden className="absolute top-0 left-0 flex w-1/6 justify-center transition-transform duration-400 ease-[var(--spring)]" style={{ transform: `translateX(${Math.max(0, TABS.findIndex(([to]) => active(to, pathname))) * 100}%)` }}><span className="h-[3px] w-8 rounded-b-full bg-accent-text" /></span>
+          <span aria-hidden className="absolute top-0 left-0 flex justify-center transition-transform duration-400 ease-[var(--spring)]" style={{ width: `${100 / TABS.length}%`, transform: `translateX(${Math.max(0, TABS.findIndex(([to]) => active(to, pathname))) * 100}%)` }}><span className="h-[3px] w-8 rounded-b-full bg-accent-text" /></span>
           {TABS.map(([to, label, icon]) => (
             <Link key={to} to={to} data-tour={to} aria-current={active(to, pathname) ? 'page' : undefined} className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted transition-colors min-[400px]:text-[12px] aria-[current=page]:text-ink">
               <span className={`relative ${active(to, pathname) ? 'pop' : ''}`}><Icon name={icon} />{((to === '/more' && needRefresh) || (to === '/bros' && requests > 0)) && <span className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent" />}</span>{label}

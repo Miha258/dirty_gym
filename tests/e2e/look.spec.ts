@@ -56,10 +56,16 @@ test.describe('вже в акаунті', () => {
     await page.getByRole('button', { name: 'Темна' }).click()
     await page.reload()
     expect(await look(page)).toMatchObject({ sex: 'f', theme: 'dark', page: 'rgb(29, 10, 22)', bar: '#1d0a16' })
-    for (const path of ['', '/progress', '/history', '/bros', '/feed', '/more']) {
+    for (const path of ['', '/progress', '/history', '/bros', '/more']) {
       await page.goto(`/app${path}`)
       await expect(page.getByRole('navigation')).toBeVisible()
-      expect(await page.locator('body').innerText(), path).not.toMatch(/братв|банд/i)
+      expect(await page.locator('body').innerText(), path).not.toMatch(/братв|банд|грязнул/i)
     }
+    await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Сьогодні', 'Прогрес', 'Історія', 'Сестри', 'Ще'])
+    // Старі сповіщення й закладки не ведуть у порожнечу
+    await page.goto('/app/feed?person=1')
+    await expect(page).toHaveURL(/\/app\/bros\?person=1$/)
+    await page.goto('/app/dumbbells')
+    await expect(page).toHaveURL(/\/app\/bros$/)
   })
 })
