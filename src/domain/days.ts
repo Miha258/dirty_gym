@@ -1,5 +1,5 @@
 import { dateKey, effectiveLoad } from './stats.ts'
-import type { Exercise, SetRow, WorkoutRow } from './types.ts'
+import type { Exercise, Session, SetRow, WorkoutRow } from './types.ts'
 
 /** Так називається тренування, почате не за шаблоном */
 export const UNNAMED = 'Тренування'
@@ -12,6 +12,28 @@ export interface TrainingDay { key: string; workouts: WorkoutRow[]; exercises: {
 function best(sets: SetRow[], e: Exercise): SetRow | null {
   const heavy = (s: SetRow) => (e.loadType === 'assisted' ? -s.weight : s.weight)
   return sets.reduce<SetRow | null>((a, s) => (!a || heavy(s) > heavy(a) || (heavy(s) === heavy(a) && s.reps > a.reps) ? s : a), null)
+}
+
+/** Однакові підходи поспіль: «3 підходи × 8» замість трьох однакових рядків */
+export function setRuns(sets: SetRow[]): { set: SetRow; count: number }[] {
+  const out: { set: SetRow; count: number }[] = []
+  for (const s of sets) {
+    const r = out.at(-1)
+    if (r && r.set.weight === s.weight && r.set.reps === s.reps && r.set.is_warmup === s.is_warmup) r.count++
+    else out.push({ set: s, count: 1 })
+  }
+  return out
+}
+
+/** Кілька записів однієї дати як одне тренування, щоб другий запис не бив рекорд першого. sessions: від старих до нових */
+export function sessionsByDay(sessions: Session[]): Session[] {
+  const days = new Map<string, Session>()
+  for (const s of sessions) {
+    const key = dateKey(new Date(s.date))
+    const d = days.get(key)
+    days.set(key, d ? { ...d, sets: [...d.sets, ...s.sets] } : s)
+  }
+  return [...days.values()]
 }
 
 /** Дні від нових до старих; усередині дня — в тому порядку, в якому тренувались */

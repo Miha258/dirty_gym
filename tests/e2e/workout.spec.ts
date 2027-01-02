@@ -22,7 +22,7 @@ test('перше тренування: вага вручну, далі один 
   await page.getByRole('link', { name: /3 робочі підходи.*Жим лежачи/ }).click()
   await expect(page.getByText(/ще триває/)).toBeVisible()
   await expect(page.getByText(/2\s?063\sкг/)).toBeVisible()
-  await page.getByRole('button', { name: 'Продовжити' }).click()
+  await page.getByRole('link', { name: 'Сьогодні' }).click()
   await expect(sets(page)).toHaveCount(3)
   // Дві години перерви ще те саме тренування, понад три — вже закінчене, часом останнього підходу
   await page.clock.setFixedTime(Date.now() + 2 * 3_600_000)
@@ -34,10 +34,11 @@ test('перше тренування: вага вручну, далі один 
   await page.getByRole('link', { name: 'Історія' }).click()
   await page.getByRole('link', { name: /Жим лежачи/ }).click()
   await expect(page.getByText(/(^| )0 хв$/)).toBeVisible()
-  // Відкрите знову не закривається одразу
-  await page.getByRole('button', { name: 'Продовжити' }).click()
+  // Дописаний заднім числом підхід не відкриває тренування і не змінює тривалості
+  await page.getByRole('button', { name: /^Ще підхід/ }).click()
+  await expect(page.getByText('4', { exact: true })).toBeVisible()
   await page.reload()
-  await expect(sets(page)).toHaveCount(3)
+  await expect(page.getByText(/(^| )0 хв$/)).toBeVisible()
 })
 
 test('випадково почате тренування скасовується і не лишає сліду', async ({ page }) => {

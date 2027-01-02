@@ -244,17 +244,18 @@ function Advice({ rec, exercise, last }: { rec: Recommendation; exercise: Exerci
   )
 }
 
-export function SetList({ sets, exercise, onEdit }: { sets: SetRow[]; exercise: Exercise; onEdit: (s: SetRow) => void }) {
+/** past: в історії галочка нічого не каже, бо записане все; натомість підписуємо, що це підхід і його можна змінити */
+export function SetList({ sets, exercise, onEdit, past }: { sets: SetRow[]; exercise: Exercise; onEdit: (s: SetRow) => void; past?: boolean }) {
   let n = 0
   return (
-    <ol className="card overflow-hidden !p-0 empty:hidden" aria-label="Записані підходи">
+    <ol className={past ? '' : 'card overflow-hidden !p-0 empty:hidden'} aria-label="Записані підходи">
       {sets.map((s) => (
         <li key={s.id} className={`${Date.now() - Date.parse(s.created_at) < 1500 ? 'set-row ' : ''}border-b border-line last:border-0`}>
           <button type="button" className="flex min-h-14 w-full items-center gap-4 px-4 text-left" onClick={() => onEdit(s)} aria-label={`Підхід ${setLabel(s, exercise.loadType)}, змінити`}>
-            <span className="w-5 text-muted tabular-nums">{s.is_warmup ? 'р' : ++n}</span>
+            <span className={`${past ? 'w-20' : 'w-5'} flex-none text-muted tabular-nums`}>{s.is_warmup ? 'р' : ++n}{past && !s.is_warmup && ' підхід'}</span>
             <span className={`text-[20px] font-semibold tabular-nums ${s.is_warmup ? 'text-muted' : ''}`}>{setLabel(s, exercise.loadType)}</span>
             {s.is_warmup && <span className="text-muted">розминка</span>}
-            <span className="set-check ml-auto text-good"><Icon name="check" size={20} /></span>
+            {past ? <span className="ml-auto text-[14px] text-muted">змінити</span> : <span className="set-check ml-auto text-good"><Icon name="check" size={20} /></span>}
           </button>
         </li>
       ))}

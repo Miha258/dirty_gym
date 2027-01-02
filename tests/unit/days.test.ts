@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { trainingDays } from '../../src/domain/days.ts'
+import { sessionsByDay, setRuns, trainingDays } from '../../src/domain/days.ts'
 import type { Exercise, LoadType, Muscle, SetRow, WorkoutRow } from '../../src/domain/types.ts'
 
 const base = { updated_at: '', deleted_at: null, dirty: 0 as const }
@@ -9,6 +9,15 @@ const workout = (id: string, d: number, h: number): WorkoutRow => ({ ...base, id
 const set = (exercise_id: string, weight: number, reps: number, extra: Partial<SetRow> = {}): SetRow => ({ ...base, id: `${weight}-${reps}`, workout_id: 'w', workout_exercise_id: 'we', exercise_id, position: 0, weight, reps, is_warmup: false, bodyweight: null, created_at: '', ...extra })
 
 describe('історія за днями', () => {
+  it('однакові підходи поспіль згортаються, розминка й інша вага окремо', () => {
+    const runs = setRuns([set('a', 20, 8, { is_warmup: true }), set('a', 20, 8), set('a', 20, 8), set('a', 25, 8), set('a', 20, 8)])
+    expect(runs.map((r) => [r.set.weight, r.set.is_warmup, r.count])).toEqual([[20, true, 1], [20, false, 2], [25, false, 1], [20, false, 1]])
+    expect(setRuns([])).toEqual([])
+  })
+  it('дві сесії однієї дати стають однією', () => {
+    const s = (workoutId: string, date: string, reps: number) => ({ workoutId, date, sets: [set('a', 40, reps)] })
+    expect(sessionsByDay([s('1', at(30, 18), 7), s('2', at(31, 18), 8), s('3', at(31, 20), 9)]).map((x) => [x.workoutId, x.sets.map((y) => y.reps)])).toEqual([['1', [7]], ['2', [8, 9]]])
+  })
   it('записи з однієї дати — одне тренування, спільна вправа не повторюється', () => {
     const [press, row] = [ex('press', 'chest'), ex('row', 'back')]
     const days = trainingDays([

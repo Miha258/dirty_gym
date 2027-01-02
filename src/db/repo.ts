@@ -128,7 +128,6 @@ export async function closeIdle(synced: boolean) {
     if (Date.now() - last > IDLE && (sets.length || synced)) await closeWorkout(w.id)
   }
 }
-export const reopenWorkout = (id: string) => save('workouts', id, { finished_at: null })
 export const renameWorkout = (id: string, name: string) => save('workouts', id, { name: name.trim() })
 export async function removeWorkout(id: string) {
   for (const s of await workoutSets(id)) await remove('sets', s.id)
@@ -137,20 +136,28 @@ export async function removeWorkout(id: string) {
 }
 
 // ── Підходи ───────────────────────────────────────────────
-export async function logSets(we: WorkoutExerciseRow, loadType: LoadType, input: { weight: number; reps: number; warmup?: boolean; count?: number }): Promise<string[]> {
+export async function logSets(we: WorkoutExerciseRow, loadType: LoadType, input: { weight: number; reps: number; warmup?: boolean; count?: number; at?: string }): Promise<string[]> {
   const existing = live(await db.sets.where('workout_exercise_id').equals(we.id).toArray())
   const start = Math.max(-1, ...existing.map((s) => s.position)) + 1
-  const bodyweight = loadType === 'external' ? null : ((await latestBodyWeight())?.weight ?? null)
+  const bodyweight = loadType === 'external' ? null : await bodyWeightOn(input.at)
   const ids: string[] = []
   for (let i = 0; i < (input.count ?? 1); i++) {
     const id = uid()
     await save('sets', id, {
       workout_id: we.workout_id, workout_exercise_id: we.id, exercise_id: we.exercise_id, position: start + i,
-      weight: input.weight, reps: input.reps, is_warmup: !!input.warmup, bodyweight, created_at: new Date().toISOString(),
+      weight: input.weight, reps: input.reps, is_warmup: !!input.warmup, bodyweight, created_at: input.at ?? new Date().toISOString(),
     })
     ids.push(id)
   }
   return ids
+}
+/** Дописує підхід у вже закінчене тренування: датою того дня, а не сьогоднішньою, і не чіпаючи його тривалості. */
+export async function logPastSet(day: WorkoutRow[], exerciseId: string, loadType: LoadType, input: { weight: number; reps: number; warmup?: boolean }) {
+  let w = day.at(-1)!
+  for (const x of day) if ((await workoutExercises(x.id)).some((e) => e.exercise_id === exerciseId)) w = x
+  const we = (await db.workout_exercises.get(await addWorkoutExercise(w.id, exerciseId)))!
+  const last = (await workoutSets(w.id)).map((s) => s.created_at).sort().at(-1)
+  return logSets(we, loadType, { ...input, at: w.finished_at ? (last ?? w.started_at) : undefined })
 }
 export const updateSet = (id: string, f: Pick<SetRow, 'weight' | 'reps' | 'is_warmup'>) => save('sets', id, f)
 export const removeSet = (id: string) => remove('sets', id)
@@ -175,6 +182,12 @@ export async function sessionsByExercise(opts: { exerciseId?: string; excludeWor
 // ── Тіло ──────────────────────────────────────────────────
 export const bodyWeights = async () => live(await db.body_weights.toArray()).sort((a, b) => a.id.localeCompare(b.id))
 export const latestBodyWeight = async () => (await bodyWeights()).at(-1) ?? null
+/** Вага тіла на той день; якщо тоді ще не зважувались, найближча пізніша */
+async function bodyWeightOn(at?: string): Promise<number | null> {
+  const all = await bodyWeights()
+  const key = at && dateKey(new Date(at))
+  return ((key ? (all.findLast((b) => b.id <= key) ?? all[0]) : all.at(-1))?.weight) ?? null
+}
 export const saveBodyWeight = (weight: number, day = dateKey(new Date())) => save('body_weights', day, { weight })
 export const removeBodyWeight = (day: string) => remove('body_weights', day)
 export const measurements = async () => live(await db.measurements.toArray()).sort((a, b) => a.id.localeCompare(b.id))

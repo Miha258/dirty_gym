@@ -8,21 +8,24 @@ const weightLabel = (e: Exercise) => (e.loadType === 'bodyweight' ? 'Додат�
 const signOf = (e: Exercise) => (e.loadType === 'bodyweight' ? '+' : e.loadType === 'assisted' ? '−' : undefined)
 export { signOf, weightLabel }
 
-export function SetEditor({ set, exercise, step, onClose }: { set: SetRow; exercise: Exercise; step: number; onClose: () => void }) {
-  const [weight, setWeight] = useState<number | null>(set.weight)
-  const [reps, setReps] = useState<number | null>(set.reps)
-  const [warmup, setWarmup] = useState(set.is_warmup)
+type SetValues = Pick<SetRow, 'weight' | 'reps' | 'is_warmup'>
+/** Без set це новий підхід: start підставляє значення, onAdd записує */
+export function SetEditor({ set, start, exercise, step, onAdd, onClose }: { set?: SetRow; start?: Pick<SetRow, 'weight' | 'reps'>; exercise: Exercise; step: number; onAdd?: (v: SetValues) => Promise<unknown>; onClose: () => void }) {
+  const [weight, setWeight] = useState<number | null>((set ?? start)?.weight ?? (exercise.loadType === 'external' ? null : 0))
+  const [reps, setReps] = useState<number | null>((set ?? start)?.reps ?? 8)
+  const [warmup, setWarmup] = useState(set?.is_warmup ?? false)
+  const [busy, setBusy] = useState(false)
   const ok = weight !== null && reps !== null && reps >= 1
   return (
-    <Sheet title="Змінити підхід" onClose={onClose}>
+    <Sheet title={set ? 'Змінити підхід' : exercise.name} onClose={onClose}>
       <div className="space-y-4">
         <Stepper label={weightLabel(exercise)} prefix={signOf(exercise)} value={weight} onChange={setWeight} step={step} max={500} />
         <Stepper label="Повторення" value={reps} onChange={setReps} step={1} min={1} max={100} integer />
         <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="size-6 accent-[var(--accent)]" checked={warmup} onChange={(e) => setWarmup(e.target.checked)} />
           <span>Розминковий <span className="text-muted">(не впливає на поради й рекорди)</span></span></label>
         <div className="flex gap-2">
-          <button type="button" className="btn btn-bad flex-1" onClick={async () => { await removeSet(set.id); onClose() }}>Видалити</button>
-          <button type="button" className="btn btn-main flex-[2]" disabled={!ok} onClick={async () => { await updateSet(set.id, { weight: weight!, reps: reps!, is_warmup: warmup }); onClose() }}>Зберегти</button>
+          {set && <button type="button" className="btn btn-bad flex-1" onClick={async () => { await removeSet(set.id); onClose() }}>Видалити</button>}
+          <button type="button" className="btn btn-main flex-[2]" disabled={!ok || busy} onClick={async () => { setBusy(true); const v = { weight: weight!, reps: reps!, is_warmup: warmup }; await (set ? updateSet(set.id, v) : onAdd?.(v)); onClose() }}>{set ? 'Зберегти' : 'Додати підхід'}</button>
         </div>
       </div>
     </Sheet>
